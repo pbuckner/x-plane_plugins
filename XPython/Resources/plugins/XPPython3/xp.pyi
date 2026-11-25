@@ -4516,7 +4516,7 @@ class PluginItem:
     def __init__(self, key: Any) -> None: ...
 
 
-def getPluginInstance(signature: str = None) -> Any:
+def getPluginInstance(signature: Optional[str] = None) -> Any:
     """
     Return the PythonInterface instance for signature, or for the calling
     plugin when signature is None.

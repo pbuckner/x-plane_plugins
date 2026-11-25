@@ -21,7 +21,7 @@ from imgui.integrations.opengl import FixedPipelineRenderer  # type: ignore
 
 from XPPython3 import xp
 from XPPython3.imgui_typing import IMGUIDrawData
-from typing import Self
+from typing import Self, Optional
 from .profiling import makeProfiler
 
 # Set True to log per-frame CPU timings for this path. See profiling.py.
@@ -29,7 +29,7 @@ PROFILE = False
 
 
 class XPRenderer(FixedPipelineRenderer):
-    _font_texture: int
+    _font_texture: Optional[int]
 
     def __init__(self, window):
         self.window = window

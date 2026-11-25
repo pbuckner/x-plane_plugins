@@ -1,11 +1,9 @@
 # pylint: disable=unused-argument
 # flake8: noqa
-from dataclasses import dataclass
-from typing import List, NamedTuple, NewType, Self, Any
+from typing import List, NamedTuple, NewType, Protocol, Self, Any
 
 
-@dataclass
-class Vector2Float:
+class Vector2Float(Protocol):
     x: List[float]
     y: List[float]
 
@@ -16,8 +14,7 @@ class Vec2(NamedTuple):
     y: float
 
 
-@dataclass
-class IMGUIDrawList:
+class IMGUIDrawList(Protocol):
     def add_line(self: Self, start_x: float, start_y: float, end_x: float, end_y: float,
                  col: int, thickness: float = 1.0) -> None: ...
     def add_rect(self: Self, upper_left_x: float, upper_left_y: float,
@@ -35,13 +32,11 @@ class IMGUIDrawList:
 IMGUIContext = NewType('IMGUIContext', int)
 
 
-@dataclass
-class IMGUIStyle:
+class IMGUIStyle(Protocol):
     window_rounding: int
 
 
-@dataclass
-class IMGUIFontAtlas:
+class IMGUIFontAtlas(Protocol):
     texture_id: int
     texture_width: int
     texture_height: int
@@ -52,8 +47,7 @@ class IMGUIFontAtlas:
     def clear(self: Self) -> None: ...
 
 
-@dataclass
-class IMGUIo:
+class IMGUIo(Protocol):
     config_mac_osx_behaviors: bool
     config_windows_resize_from_edges: bool
     config_resize_windows_from_edges: bool
@@ -79,22 +73,19 @@ class IMGUIo:
     display_size: Any
     display_fb_scale: Any
 
-@dataclass
-class IMGUICommand:
+class IMGUICommand(Protocol):
     clip_rect: tuple[float, float, float, float]
     elem_count: int
     texture_id: int
 
-@dataclass
-class IMGUICommands:
+class IMGUICommands(Protocol):
     idx_buffer_data: Any
     idx_buffer_size: int
     vtx_buffer_data: Any
     vtx_buffer_size: int
     commands: tuple[IMGUICommand]
 
-@dataclass
-class IMGUIDrawData:
+class IMGUIDrawData(Protocol):
     total_idx_count: int
     total_vtx_count: int
     display_pos: Vec2

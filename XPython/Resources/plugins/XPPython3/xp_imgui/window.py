@@ -17,6 +17,18 @@
 #      ...
 #      imgWindow.delete()
 #
+# Note that X-Plane has no "close box" callback, so if your window has a close box
+#      which is clicked, X-Plane merely _hides_ the window.
+#      We've added a new callback for imgWindow you can use, e.g.:
+#          imgWindow.setOnClose(lambda win: win.delete())     # or save state, hide, ...
+#      Use show / hide the window yourself with imgWindow.setVisible(True / False), not
+#      xp.setWindowIsVisible(), so your own hiding is not mistaken for the user closing it.
+#      (The implementation of this requires a FlightLoop which, essentially, checks to
+#      see if the window _is_no_longer_visible_ & determines if no-longer-visible is
+#      due to Laminar close window (i.e., "closed"), or your plugin merely
+#      calling imgWindow.setVisible (i.e., "hidden")... If "closed", your onClose callback
+#      is called.
+#
 # Once created, you will do your imgui drawing in your drawWindow callback
 #   When you're called, we'll have already set up the environment:
 #      set_current_context()
@@ -37,12 +49,13 @@
 # YOU SHOULD NOT NEED TO MAKE ANY CHANGES TO THIS FILE -- if you do, it's most
 # likely you're fixing a bug I should know about, so tell me about it -- support@xppython3.org
 
-from typing import Any, Optional, Self, Callable
+from types import ModuleType
+from typing import Any, Optional, Self, Callable, Union
 from collections import namedtuple
 import sys
 
 from XPPython3 import xp
-from XPPython3.xp_typing import XPLMWindowID, XPLMCursorStatus
+from XPPython3.xp_typing import XPLMWindowID, XPLMCursorStatus, XPLMFlightLoopID
 from .host import ImguiHost, loge
 
 CreateWindow_t = namedtuple('CreateWindow_t', ['left', 'top', 'right', 'bottom',
@@ -59,13 +72,33 @@ CreateWindow_t = namedtuple('CreateWindow_t', ['left', 'top', 'right', 'bottom',
                                                'contentType'])
 
 
+# Close-box flight loops whose window was deleted from inside its own onClose callback: a
+# flight loop is not destroyed from within its own callback, so it is destroyed on the next
+# setOnClose() / delete() made from outside one.
+_orphanLoops: list = []
+
+
+def _reapOrphanLoops() -> None:
+    while _orphanLoops:
+        try:
+            xp.destroyFlightLoop(_orphanLoops.pop())
+        except Exception:  # pylint: disable=broad-except
+            loge("Exception destroying a close-box flight loop")
+
+
 class Window(ImguiHost):
     def __init__(self: Self, left: int = 100, top: int = 200, right: int = 200, bottom: int = 100, visible: int = 0,
                  draw: Optional[Callable] = None, refCon: Optional[Any] = None, decoration: int = 1, layer: int = 1,
-                 contentType: int = xp.WindowContentTypeOpenGL) -> None:
+                 contentType: int = xp.WindowContentTypeOpenGL, binding: Union[str, ModuleType, None] = None,
+                 defaultFontPath: Optional[str] = None, defaultFontSize: float = 13.0,
+                 cursors: Optional[bool] = None, theme: Optional[Any] = None) -> None:
         self.createWindow_t = CreateWindow_t(left, top, right, bottom, visible, draw, None, None, None, None,
                                              refCon, decoration, layer, None, contentType)
-        self.windowID = None
+        self.windowID: Optional[XPLMWindowID] = None
+        self._onClose: Optional[Callable[["Window"], None]] = None
+        self._closeLoop: Optional[XPLMFlightLoopID] = None         # flight loop watching for the close box, while _onClose is set
+        self._hiddenByPlugin = not visible  # hidden through setVisible(False) (or created hidden): not a close
+        self._inCloseCheck = False
         self.modelviewMatrixRef = xp.findDataRef("sim/graphics/view/modelview_matrix")
         self.viewportRef = xp.findDataRef("sim/graphics/view/viewport")
         self.projectionMatrixRef = xp.findDataRef("sim/graphics/view/projection_matrix")
@@ -81,7 +114,9 @@ class Window(ImguiHost):
 
         # Builds the imgui context and the renderer. Must run before createWindowEx:
         # the window can be drawn as soon as it exists.
-        super().__init__(draw=draw, refCon=refCon, contentType=contentType)
+        super().__init__(draw=draw, refCon=refCon, contentType=contentType, binding=binding,
+                         defaultFontPath=defaultFontPath, defaultFontSize=defaultFontSize, cursors=cursors,
+                         theme=theme)
 
         # Here, we create the XP window, but pass to it "our" callbacks (e.g., self.drawWindow, self.handleMouseClick)
         # "Our" callbacks will do whatever they need to do and then call the user-provided callbacks
@@ -97,6 +132,10 @@ class Window(ImguiHost):
 
     def delete(self: Self) -> None:
         self.stop = True
+        self._onClose = None
+        self._dropCloseLoop()
+        if not self._inCloseCheck:
+            _reapOrphanLoops()
         try:
             self.deleteHost()          # renderer + imgui context, in that order
             if self.windowID is not None:
@@ -108,6 +147,71 @@ class Window(ImguiHost):
     def setTitle(self: Self, title: str) -> None:
         if self.windowID is not None:
             xp.setWindowTitle(self.windowID, title)
+
+    # ---- visibility and the close box ----------------------------------------
+
+    def setVisible(self: Self, visible: bool = True) -> None:
+        """Show or hide the window. Use this rather than xp.setWindowIsVisible(): a window
+        hidden here is not reported to the setOnClose() callback."""
+        self._hiddenByPlugin = not visible
+        if self.windowID is not None:
+            xp.setWindowIsVisible(self.windowID, 1 if visible else 0)
+
+    def isVisible(self: Self) -> bool:
+        return self.windowID is not None and bool(xp.getWindowIsVisible(self.windowID))
+
+    def setOnClose(self: Self, fn: Optional[Callable[["Window"], None]]) -> None:
+        """Call fn(window) when the user closes the window with its close box (None: stop).
+
+        X-Plane has no close-box callback: the click only hides the window. So, as FlyWithLua's
+        float_wnd_set_onclose does, a flight loop checks each frame whether the window has
+        become hidden without the plugin hiding it (see setVisible()). fn decides what closing
+        means: delete() the window, keep it for later (setVisible(True) brings it back, and a
+        later close is reported again), save its position, ... Nothing else happens on close."""
+        self._onClose = fn
+        if not self._inCloseCheck:
+            _reapOrphanLoops()
+        if fn is None:
+            self._dropCloseLoop()
+            return
+        if self._closeLoop is None:
+            self._closeLoop = xp.createFlightLoop(self._closeLoopCallback)
+        xp.scheduleFlightLoop(self._closeLoop, -1)          # every flight loop
+
+    def _closeLoopCallback(self: Self, _since: float, _elapsed: float, _counter: int, _refCon: Any) -> float:
+        if self._onClose is None or self.windowID is None:
+            return 0                                       # stop
+        if xp.getWindowIsVisible(self.windowID):
+            self._hiddenByPlugin = False                   # shown again (by anyone): a later hide may be a close
+            return -1
+        if self._hiddenByPlugin:
+            return -1
+        self._hiddenByPlugin = True                        # report this close once
+        fn = self._onClose
+        self._inCloseCheck = True
+        try:
+            fn(self)
+        except Exception:  # pylint: disable=broad-except
+            loge("Exception in the window's onClose callback")
+        finally:
+            self._inCloseCheck = False
+        return -1 if (self._onClose is not None and self.windowID is not None) else 0
+
+    def _dropCloseLoop(self: Self) -> None:
+        if self._closeLoop is None:
+            return
+        if self._inCloseCheck:
+            # Called from the onClose callback itself (e.g. it delete()s the window): the loop
+            # stops by returning 0, and is destroyed later, from outside its own callback.
+            _orphanLoops.append(self._closeLoop)
+            self._closeLoop = None
+            return
+        _reapOrphanLoops()
+        try:
+            xp.destroyFlightLoop(self._closeLoop)
+        except Exception:  # pylint: disable=broad-except
+            loge("Exception destroying the close-box flight loop")
+        self._closeLoop = None
 
     # ---- ImguiHost hooks -----------------------------------------------------
 
@@ -137,13 +241,15 @@ class Window(ImguiHost):
 
     # ---- X-Plane window callbacks -------------------------------------------
 
-    def imguiDrawWindow(self: Self, windowID: XPLMWindowID, inRefCon: Any) -> None:
+    def imguiDrawWindow(self: Self, windowID: XPLMWindowID, _inRefCon: Any) -> None:
         # updateMatrices + geometry FIRST: the OpenGL renderer reads both, and
         # displaySize()/translateToImguiSpace() are built from the geometry.
         self.updateMatrices()
         geom = xp.getWindowGeometry(windowID)
         if geom is not None:
             (self.mLeft, self.mTop, self.mRight, self.mBottom) = geom
+        if self.useCursors:
+            self.auditMouse()
         self.drawFrame()
 
     def imguiHandleMouseClick(self: Self, _inWindowID: int, x: int, y: int, inMouse: int, _inRefCon: Any) -> int:
@@ -161,7 +267,14 @@ class Window(ImguiHost):
         without touching io, so mouse_pos only ever updated on a click."""
         imguiX, imguiY = self.translateToImguiSpace(x, y)
         self.setMouse(imguiX, imguiY)
-        return xp.CursorDefault
+        if not self.useCursors:
+            return xp.CursorDefault
+        if imguiX == -sys.float_info.max or self.inResizeBand(x, y):
+            # Outside our content, or on X-Plane's own resize border: X-Plane's cursor
+            # (which may be a resize arrow) applies, and ImGui must not draw one too.
+            self.invalidateMouse()
+            return xp.CursorDefault
+        return self.cursorStatus()
 
     def imguiHandleMouseWheel(self: Self, _inWindowID: XPLMWindowID, x: int, y: int,
                               wheel: int, clicks: int, _inRefCon: Any) -> int:
@@ -175,6 +288,36 @@ class Window(ImguiHost):
     def imguiHandleKey(self: Self, _inWindowID: XPLMWindowID, inKey: int, inFlags: int, inVirtualKey: int,
                        _inRefCon: Any, losingFocus: int) -> None:
         self.handleKey(inKey, inFlags, inVirtualKey, losingFocus)
+
+    # ---- cursors -------------------------------------------------------------
+
+    # Border widths (boxels) X-Plane keeps for resizing a SelfDecoratedResizable window.
+    RESIZE_LEFT, RESIZE_TOP, RESIZE_RIGHT, RESIZE_BOTTOM = 15, 5, 15, 15
+
+    def inResizeBand(self: Self, x: float, y: float) -> bool:
+        """Is global point (x, y) on X-Plane's resize border of this window? Only windows
+        that are SelfDecoratedResizable, inside the sim (not popped out or in VR), have one."""
+        if self.createWindow_t.decorateAsFloatingWindow != xp.WindowDecorationSelfDecoratedResizable \
+                or self.windowID is None:
+            return False
+        if xp.windowIsPoppedOut(self.windowID) or xp.windowIsInVR(self.windowID):
+            return False
+        return (x < self.mLeft + self.RESIZE_LEFT or x > self.mRight - self.RESIZE_RIGHT
+                or y > self.mTop - self.RESIZE_TOP or y < self.mBottom + self.RESIZE_BOTTOM)
+
+    def auditMouse(self: Self) -> None:
+        """Each frame: if the mouse has left our content, tell ImGui. X-Plane stops calling
+        the cursor callback once the mouse is outside, which would leave a phantom cursor
+        and a stuck hover. Skipped while a button is held, so drags can leave the window."""
+        if self._mouseDown or self.windowID is None or xp.windowIsInVR(self.windowID):
+            return
+        loc = xp.getMouseLocationGlobal()
+        if loc is None:
+            return
+        x, y = loc
+        inside = self.mLeft <= x <= self.mRight and self.mBottom <= y <= self.mTop
+        if not inside or self.inResizeBand(x, y):
+            self.invalidateMouse()
 
     # ---- coordinates ---------------------------------------------------------
 

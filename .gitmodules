@@ -1,3 +1,13 @@
 [submodule "XPython/xpsdk"]
 	path = XPython/xpsdk
 	url = https://github.com/X-Plane/xpsdk.git
+[submodule "XPython/imgui"]
+	path = XPython/imgui
+	url = https://github.com/pthom/imgui.git
+	branch = imgui_bundle
+[submodule "XPython/ImGee"]
+	path = XPython/ImGee
+	url = https://github.com/slgoldberg/ImGee.git
+[submodule "XPython/nanobind"]
+	path = XPython/nanobind
+	url = https://github.com/wjakob/nanobind.git

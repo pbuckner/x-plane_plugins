@@ -29,7 +29,8 @@
 # YOU SHOULD NOT NEED TO MAKE ANY CHANGES TO THIS FILE -- if you do, it's most
 # likely you're fixing a bug I should know about, so tell me about it -- support@xppython3.org
 
-from typing import Any, Callable, Optional, Self
+from types import ModuleType
+from typing import Any, Callable, Optional, Self, Union
 
 from XPPython3 import xp
 from XPPython3.xp_typing import XPLMCursorStatus, XPLMWindowContentType
@@ -45,7 +46,9 @@ class AvionicsDevice(ImguiHost):
                  bezelDraw: Optional[Callable] = None, brightness: Optional[Callable] = None,
                  deviceID: str = 'xppython3.imgui.device', deviceName: str = 'imgui device',
                  bezelPad: int = 20,
-                 contentType: XPLMWindowContentType = xp.WindowContentTypePanelGraphics) -> None:
+                 contentType: XPLMWindowContentType = xp.WindowContentTypePanelGraphics,
+                 binding: Union[str, ModuleType, None] = None, defaultFontPath: Optional[str] = None,
+                 defaultFontSize: float = 13.0) -> None:
         if contentType != xp.WindowContentTypePanelGraphics:
             raise ValueError("xp_imgui.AvionicsDevice requires "
                              "contentType=WindowContentTypePanelGraphics; the OpenGL renderer "
@@ -64,7 +67,10 @@ class AvionicsDevice(ImguiHost):
 
         # Builds the imgui context and the renderer, before the device exists: the
         # device can be drawn as soon as it is created.
-        super().__init__(draw=draw, refCon=refCon, contentType=contentType)
+        super().__init__(draw=draw, refCon=refCon, contentType=contentType, binding=binding,
+                         defaultFontPath=defaultFontPath, defaultFontSize=defaultFontSize,
+                         cursors=False)          # a device screen has no cursor callback: X-Plane's cursor
+
 
         self.avionicsID = xp.createAvionicsEx(
             screenWidth=screenWidth, screenHeight=screenHeight,

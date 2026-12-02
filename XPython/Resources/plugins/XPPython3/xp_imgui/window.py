@@ -88,10 +88,10 @@ def _reapOrphanLoops() -> None:
 
 class Window(ImguiHost):
     def __init__(self: Self, left: int = 100, top: int = 200, right: int = 200, bottom: int = 100, visible: int = 0,
-                 draw: Optional[Callable] = None, refCon: Optional[Any] = None, decoration: int = 1, layer: int = 1,
+                 draw: Callable = None, refCon: Any = None, decoration: int = 1, layer: int = 1,
                  contentType: int = xp.WindowContentTypeOpenGL, binding: Union[str, ModuleType, None] = None,
-                 defaultFontPath: Optional[str] = None, defaultFontSize: float = 13.0,
-                 cursors: Optional[bool] = None, theme: Optional[Any] = None) -> None:
+                 defaultFontPath: str = None, defaultFontSize: float = 13.0,
+                 cursors: bool = True, theme: Any = None, drawAfter: Callable = None) -> None:
         self.createWindow_t = CreateWindow_t(left, top, right, bottom, visible, draw, None, None, None, None,
                                              refCon, decoration, layer, None, contentType)
         self.windowID: Optional[XPLMWindowID] = None
@@ -116,7 +116,7 @@ class Window(ImguiHost):
         # the window can be drawn as soon as it exists.
         super().__init__(draw=draw, refCon=refCon, contentType=contentType, binding=binding,
                          defaultFontPath=defaultFontPath, defaultFontSize=defaultFontSize, cursors=cursors,
-                         theme=theme)
+                         theme=theme, drawAfter=drawAfter)
 
         # Here, we create the XP window, but pass to it "our" callbacks (e.g., self.drawWindow, self.handleMouseClick)
         # "Our" callbacks will do whatever they need to do and then call the user-provided callbacks

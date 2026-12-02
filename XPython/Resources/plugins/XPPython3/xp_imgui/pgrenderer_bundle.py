@@ -3,7 +3,7 @@
 # Nor should you need to call it directly as it is normally called only
 # by xp_imgui.Window() / AvionicsDevice().
 #
-# The ImGui 1.92+ twin of pgrenderer.py, for both imgui_bundle and XPPython3's own
+# The ImGui 1.92+ twin of pgrenderer.py, for XPPython3's own
 # xp_imgui.imgui (same API; the module comes from the host's adapter): renders
 # ImGui frames through xp.drawCalls(), touching NO OpenGL.
 #
@@ -31,8 +31,7 @@ def _bufferAt(address: int, nbytes: int) -> Any:
 
 class XPPanelGraphicsRenderer:
     def __init__(self: Self, window: Any) -> None:
-        # The imgui module this window draws with: imgui_bundle's, or XPPython3's own
-        # (xp_imgui.imgui). Both have the same API; the host's adapter knows which.
+        # The imgui module this window draws with: XPPython3's own (xp_imgui.imgui), from the host's adapter.
         self.imgui = window.adapter.imgui
         self._vertexSize = self.imgui.VERTEX_SIZE
         self._indexSize = self.imgui.INDEX_SIZE

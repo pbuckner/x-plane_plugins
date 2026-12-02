@@ -34,10 +34,6 @@ import imgui
 
 from XPPython3 import xp
 from XPPython3.imgui_typing import IMGUIDrawData
-from .profiling import makeProfiler
-
-# Set True to log per-frame CPU timings for this path. See profiling.py.
-PROFILE = False
 
 # ImDrawVert is 5 floats / 20 bytes, which is what XPLMDrawCalls requires.
 _VERTEX_SIZE = 20
@@ -77,8 +73,6 @@ class XPPanelGraphicsRenderer:
 
         self._warnedIndexRange = False
         self._warnedDisplayPos = False
-        self._prof = makeProfiler(PROFILE, "panelgraphics")
-        self._skippedThisFrame = 0
 
         if imgui.INDEX_SIZE not in (2, 4):
             raise RuntimeError(f"unsupported imgui.INDEX_SIZE {imgui.INDEX_SIZE}; expected 2 or 4")
@@ -164,31 +158,21 @@ class XPPanelGraphicsRenderer:
                        "panel-graphics positions will be offset")
                 self._warnedDisplayPos = True
 
-        prof = self._prof
-        self._skippedThisFrame = 0
-        frameStart = prof.now() if prof else 0.0
-
         originX, originY = self.window.panelOrigin()
         xp.transformPush()
         try:
             xp.transformTranslate(originX, originY)
             xp.transformScale(1.0, -1.0)          # Y down, as ImGui expects
-            self._drawLists(draw_data, display_width, display_height, prof)
+            self._drawLists(draw_data, display_width, display_height)
         finally:
             xp.transformPop()
 
-        if prof:
-            prof.add('total', frameStart)
-            prof.frame(draw_data.total_vtx_count, draw_data.total_idx_count,
-                       self._skippedThisFrame)
-
     def _drawLists(self: Self, draw_data: IMGUIDrawData, display_width: float,
-                   display_height: float, prof: Any) -> None:
+                   display_height: float) -> None:
         for commands in draw_data.commands_lists:
             if not commands.vtx_buffer_size or not commands.idx_buffer_size:
                 continue
 
-            started = prof.now() if prof else 0.0
             # Zero-copy views onto ImGui's own buffers: a ctypes array supports the
             # buffer protocol, so xp.drawCalls() reads them in place. Valid only for
             # the duration of this call -- do not retain them. The 32->16 index
@@ -197,10 +181,7 @@ class XPPanelGraphicsRenderer:
                                  commands.vtx_buffer_size * _VERTEX_SIZE)
             indices = _bufferAt(commands.idx_buffer_data,
                                 commands.idx_buffer_size * imgui.INDEX_SIZE)
-            if prof:
-                prof.add('extract', started)
 
-            started = prof.now() if prof else 0.0
             calls = []
             idx_offset = 0
             for command in commands.commands:
@@ -212,20 +193,14 @@ class XPPanelGraphicsRenderer:
                                   command.elem_count,
                                   0))          # vtx_offset: see _indicesAsUint16
                 idx_offset += command.elem_count
-            if prof:
-                prof.add('build', started)
 
             if calls:
-                started = prof.now() if prof else 0.0
                 try:
                     xp.drawCalls(vertices, indices, calls, indexSize=imgui.INDEX_SIZE)
                 except ValueError:
                     # An index above 65535: the C side refuses to narrow it. Splitting
                     # on vtx_offset is not implemented, so drop this list.
                     self._warnIndexRange()
-                    self._skippedThisFrame += 1
-                if prof:
-                    prof.add('submit', started)
 
     def _warnIndexRange(self: Self) -> None:
         if not self._warnedIndexRange:

@@ -22,10 +22,6 @@ from imgui.integrations.opengl import FixedPipelineRenderer  # type: ignore
 from XPPython3 import xp
 from XPPython3.imgui_typing import IMGUIDrawData
 from typing import Self, Optional
-from .profiling import makeProfiler
-
-# Set True to log per-frame CPU timings for this path. See profiling.py.
-PROFILE = False
 
 
 class XPRenderer(FixedPipelineRenderer):
@@ -33,7 +29,6 @@ class XPRenderer(FixedPipelineRenderer):
 
     def __init__(self, window):
         self.window = window
-        self._prof = makeProfiler(PROFILE, "opengl")
         super().__init__()
 
     def refresh_font_texture(self: Self):
@@ -91,10 +86,6 @@ class XPRenderer(FixedPipelineRenderer):
         if fb_width == 0 or fb_height == 0:
             return
 
-        prof = self._prof
-        frameStart = prof.now() if prof else 0.0
-        clipElapsed = 0.0
-
         draw_data.scale_clip_rects(*io.display_fb_scale)
 
         xp.setGraphicsState(0, 1, 0, 1, 1, 0, 0)
@@ -127,13 +118,10 @@ class XPRenderer(FixedPipelineRenderer):
                 xp.bindTexture2d(command.texture_id, 0)
                 x, y, z, w = command.clip_rect
 
-                clipStart = prof.now() if prof else 0.0
                 bLeft, bTop = window.translateImguiToBoxel(x, y)
                 bRight, bBottom = window.translateImguiToBoxel(z, w)
                 nLeft, nTop = window.boxelsToNative(bLeft, bTop)
                 nRight, nBottom = window.boxelsToNative(bRight, bBottom)
-                if prof:
-                    clipElapsed += prof.now() - clipStart
 
                 GL.glScissor(int(nLeft), int(nBottom), int(nRight - nLeft), int(nTop - nBottom))
 
@@ -153,10 +141,3 @@ class XPRenderer(FixedPipelineRenderer):
         GL.glDisableClientState(GL.GL_VERTEX_ARRAY)
         GL.glPopAttrib()
         GL.glPopClientAttrib()
-
-        if prof:
-            # 'clip' is the per-command Python matrix math (translateImguiToBoxel +
-            # boxelsToNative); the panel-graphics path has no equivalent.
-            prof.addElapsed('clip', clipElapsed)
-            prof.add('total', frameStart)
-            prof.frame(draw_data.total_vtx_count, draw_data.total_idx_count)

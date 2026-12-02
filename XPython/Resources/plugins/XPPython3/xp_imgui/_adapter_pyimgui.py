@@ -3,7 +3,7 @@
 #
 # Adapter between ImguiHost and the original `imgui` (pyimgui) binding.
 # ImguiHost never touches a binding directly; it calls the methods below.
-# _adapter_bundle.py implements the same interface for `imgui_bundle`.
+# _adapter_bundle.py implements the same interface for XPPython3's own ImGui (xp_imgui.imgui).
 #
 # Interface (all `io` arguments are the binding's own io object):
 #   name, imgui
@@ -43,6 +43,9 @@ class PyImguiAdapter:
 
     def set_current_context(self, ctx: Any) -> None:
         imgui.set_current_context(ctx)
+
+    def get_current_context(self) -> Any:
+        return imgui.get_current_context()
 
     def destroy_context(self, ctx: Any) -> None:
         # (Bug in older version of imgui.cpp destroys 'current context' rather

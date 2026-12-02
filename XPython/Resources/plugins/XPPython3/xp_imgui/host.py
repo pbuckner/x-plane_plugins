@@ -17,20 +17,16 @@
 
 from types import ModuleType
 from typing import Any, Callable, Optional, Self, Union
+import time
 import traceback
 
 from XPPython3 import xp
 from XPPython3.xp_typing import XPLMCursorStatus
 from ._binding import PYIMGUI, XPIMGUI, resolve_binding
 
-# Whether windows let ImGui choose the mouse cursor when created without cursors=...: the
-# equivalent of FlyWithLua's ImguiMouseCursors preference (fwl_prefs.ini), which is on by
-# default. Set it to False before creating windows to get X-Plane's plain arrow everywhere.
-DEFAULT_CURSORS = True
-
-# NOTE: no imgui module (`imgui`, `imgui_bundle`, xp_imgui.imgui) is imported here. Which binding a host
+# NOTE: neither `imgui` (pyimgui) nor xp_imgui.imgui is imported here. Which binding a host
 # uses is decided PER HOST by the explicit binding= argument (see _binding.py); all binding-specific
-# work lives in _adapter_pyimgui.py / _adapter_bundle.py, imported on demand.
+# work lives in _adapter_pyimgui.py (pyimgui) / _adapter_bundle.py (XPPython3's ImGui), imported on demand.
 # Likewise neither OpenGL nor .xprenderer is imported here. Both are pulled in by
 # makeRenderer() only when contentType selects the OpenGL renderer, so a
 # panel-graphics host has no PyOpenGL dependency at all. xprenderer.py carries its
@@ -45,8 +41,7 @@ def makeAdapter(kind: str) -> Any:
     if kind == XPIMGUI:
         from ._adapter_bundle import XPImguiAdapter
         return XPImguiAdapter()
-    from ._adapter_bundle import BundleAdapter
-    return BundleAdapter()
+    raise ValueError(f"unknown imgui binding {kind!r}")
 
 
 def loge(s: str) -> None:
@@ -58,28 +53,33 @@ class ImguiHost:
     def __init__(self: Self, draw: Optional[Callable] = None, refCon: Optional[Any] = None,
                  contentType: int = xp.WindowContentTypeOpenGL,
                  binding: Union[str, ModuleType, None] = None, defaultFontPath: Optional[str] = None,
-                 defaultFontSize: float = 13.0, cursors: Optional[bool] = None,
-                 theme: Optional[Any] = None) -> None:
+                 defaultFontSize: float = 13.0, cursors: bool = True,
+                 theme: Optional[Any] = None, drawAfter: Optional[Callable] = None) -> None:
         """cursors: let ImGui choose the mouse cursor. X-Plane's cursor is hidden over the
         window and ImGui draws its own, in the shape each widget asks for (I-beam over text
-        input, hand over links and tooltip targets, resize arrows...). None (the default)
-        means DEFAULT_CURSORS, which is on, as in FlyWithLua; False shows X-Plane's usual
-        arrow and ignores those requests. setCursorHandling() changes it later. Windows only (i.e.,
+        input, hand over links and tooltip targets, resize arrows...). On by default, as in
+        FlyWithLua; False shows X-Plane's usual arrow and ignores those requests. setCursorHandling() changes it later. Windows only (i.e.,
         not for Avionics Devices).
 
         defaultFontPath: optional TTF/OTF file to use as the default font (defaultFontSize pixels).
         ImGui's built-in font covers only basic Latin; for Greek, accents, arrows etc.
         pass e.g. <X-Plane>/Resources/fonts/DejaVuSans.ttf.
-        This works fully with binding='xppython3' or 'bundle'. With 'pyimgui' the font is loaded
+        This works fully with binding='xppython3'. With 'pyimgui' the font is loaded
         but only its basic Latin glyphs are available (pyimgui is being deprecated,
         so no glyph-range option is provided).
 
         binding: which version of python imgui module your draw callback is written against:
            * 'pyimgui' (the default, so existing plugins are unchanged),
-           * 'xppython3': XPPython3's own ImGui, `from XPPython3.xp_imgui import imgui`
-             (same API as imgui_bundle's, built in, no install needed),
-           * 'bundle': imgui_bundle's `from imgui_bundle import imgui`,
+           * 'xppython3' (XPPython3's own ImGui: from XPPython3.xp_imgui import imgui),
            * or the imported module itself (`binding=imgui`).
+
+        drawAfter: optional drawAfter(windowID, refCon), called each frame AFTER ImGui has drawn the
+        window, for your own drawing on top of it: OpenGL calls in an OpenGL window (contentType
+        xp.WindowContentTypeOpenGL), panel-graphics calls (xp.drawCalls, xp.textureSourceDrawIn, ...)
+        in a panel-graphics one (xp.WindowContentTypePanelGraphics) -- self.contentType says which.
+        It runs in X-Plane's coordinates for the window's draw callback: boxels, Y up (no ImGui
+        transform). translateImguiToBoxel(x, y) converts an ImGui position, e.g. an item's
+        imgui.get_item_rect_min() saved in draw(). setDrawAfter() changes it later.
          """
         if contentType not in (xp.WindowContentTypeOpenGL, xp.WindowContentTypePanelGraphics):
             raise ValueError("xp_imgui contentType must be WindowContentTypeOpenGL or "
@@ -88,11 +88,13 @@ class ImguiHost:
         self.refCon = refCon
         self.contentType = contentType
         self.stop = False
-        self.useCursors = DEFAULT_CURSORS if cursors is None else bool(cursors)
+        self.useCursors = bool(cursors)
         self.scrollingAllowed = True   # see setScrolling()
         self.theme = theme             # see setTheme()
+        self.drawAfter = drawAfter     # see setDrawAfter()
         self._releasePending = False   # see setMouse(): latched mouse release
         self._mouseDown = False        # we are the only source of button state
+        self._lastFrameTime: Optional[float] = None   # see drawFrame(): io.delta_time
         self.imgui_context = None
         self.renderer: Any = None   # set below; declared first so delete() is safe if __init__ raises
 
@@ -100,17 +102,26 @@ class ImguiHost:
         xp.log(f"[xp_imgui] {type(self).__name__} using {self.bindingName}")
         self.adapter = makeAdapter(self.bindingName)
 
-        self.imgui_context = self.adapter.create_context()
-        self.adapter.set_current_context(self.imgui_context)
-        self.adapter.setup_style()
-        self.io = self.adapter.get_io()
-        self.configureIO()
-        if defaultFontPath:
-            try:
-                self.adapter.load_font(self.io, defaultFontPath, defaultFontSize)
-            except Exception:  # pylint: disable=broad-except
-                loge(f'xp_imgui: could not load font {defaultFontPath}; using the built-in font')
-        self.renderer = self.makeRenderer(contentType)
+        # Restore whatever context was current when we were called: a window may be created from inside
+        # another window's draw callback (a button that opens a second window), and that window's frame
+        # must carry on in its own context. Left on ours, its next imgui call runs against a context with
+        # no frame in progress -- an assert, or (asserts compiled out) a segfault.
+        previous = self.adapter.get_current_context()
+        try:
+            self.imgui_context = self.adapter.create_context()
+            self.adapter.set_current_context(self.imgui_context)
+            self.adapter.setup_style()
+            self.io = self.adapter.get_io()
+            self.configureIO()
+            if defaultFontPath:
+                try:
+                    self.adapter.load_font(self.io, defaultFontPath, defaultFontSize)
+                except Exception:  # pylint: disable=broad-except
+                    loge(f'xp_imgui: could not load font {defaultFontPath}; using the built-in font')
+            self.renderer = self.makeRenderer(contentType)
+        finally:
+            if previous is not None:
+                self.adapter.set_current_context(previous)
 
     # ---- setup ---------------------------------------------------------------
 
@@ -144,6 +155,11 @@ class ImguiHost:
 
     def callUserDraw(self: Self) -> None:
         raise NotImplementedError
+
+    def callUserDrawAfter(self: Self) -> None:
+        """Call drawAfter (see __init__), after ImGui has rendered this frame."""
+        if self.drawAfter is not None:
+            self.drawAfter(getattr(self, "windowID", None), self.refCon)
 
     def hasInputFocus(self: Self) -> bool:
         raise NotImplementedError
@@ -185,6 +201,16 @@ class ImguiHost:
 
             adapter.set_display(io, width, height)
 
+            # ImGui's clock is the sum of io.delta_time, and it times everything with it: double-clicks
+            # (io.mouse_double_click_time, 0.30 s), toggle and knob animations, spinners, key repeat.
+            # A fixed 1/60 made all of them run at (frame rate / 60) x real speed -- at 120 fps a double-
+            # click had to land within 0.15 s, so knobs' double-click reset rarely fired. Real time
+            # instead, clamped: a stall (window hidden, sim paused) must not jump animations.
+            now = time.perf_counter()
+            dt = now - self._lastFrameTime if self._lastFrameTime is not None else 1.0 / 60.0
+            self._lastFrameTime = now
+            io.delta_time = min(max(dt, 1.0e-4), 0.25)
+
             if self.theme is not None:     # a shared theme (themes.SharedTheme): before begin, so the
                 self.theme.follow()        # window background is already in the new colours
             adapter.begin_frame(width, height, self.scrollingAllowed)
@@ -194,6 +220,8 @@ class ImguiHost:
             if self.imgui_context is not None:
                 adapter.set_current_context(self.imgui_context)
             self.renderer.render(drawData)
+            if self.drawAfter is not None:
+                self.callUserDrawAfter()
 
             # imgui has now consumed this frame's button state, so a pending
             # release can safely take effect: the NEXT frame sees the transition
@@ -297,8 +325,15 @@ class ImguiHost:
     def getScrolling(self: Self) -> bool:
         return self.scrollingAllowed
 
+    def setDrawAfter(self: Self, fn: Optional[Callable]) -> None:
+        """drawAfter(windowID, refCon) to call after ImGui draws each frame, or None. See __init__."""
+        self.drawAfter = fn
+
+    def getDrawAfter(self: Self) -> Optional[Callable]:
+        return self.drawAfter
+
     def setTheme(self: Self, theme: Optional[Any]) -> None:
-        """Follow a shared theme (an object with follow() and forget(ctx), bundle windows), or None to stop.
+        """Follow a shared theme (xp_imgui.imgee.themes.SharedTheme, xppython3 windows), or None to stop.
         The theme is applied before a frame whenever it has changed; the window keeps its
         current colours when it stops following."""
         if self.theme is not None and self.imgui_context is not None:
@@ -326,11 +361,27 @@ class ImguiHost:
         Order matters: the renderer owns the font texture and reaches through
         io.fonts, so it must shut down while the context is still alive.
         """
+        # As in __init__: a window may be deleted from inside another window's draw callback, whose frame
+        # must carry on in its own context afterwards (destroy_context leaves the dying context current).
+        dying = self.imgui_context
+        previous = self.adapter.get_current_context() if dying is not None else None
+        try:
+            self._deleteHost()
+        finally:
+            if previous is not None and not (previous is dying or previous == dying):
+                self.adapter.set_current_context(previous)
+
+    def _deleteHost(self: Self) -> None:
         if self.renderer is not None:
+            if self.imgui_context is not None:
+                self.adapter.set_current_context(self.imgui_context)   # the renderer reaches through io.fonts
             self.renderer.shutdown()
             self.renderer = None
         if self.imgui_context is not None:
+            # Tooltip (timed-tooltip) state is keyed by context; drop it with the context.
+            # Only if that module was ever imported, so no binding is imported for this.
             if self.theme is not None:                       # a shared theme's note of this window
                 self.theme.forget(self.imgui_context)
+            # (xp_imgui.imgee -- ImGee's C++ -- forgets its own per-window state: images, font roles)
             self.adapter.destroy_context(self.imgui_context)
             self.imgui_context = None

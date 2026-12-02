@@ -1,0 +1,5 @@
+# mypy stubtest allowlist for imgee: C types whose __init__ takes **kwargs, and DocumentViewer options read as attributes
+XPPython3.xp_imgui.imgee.tooltip.Config.__init__
+XPPython3.xp_imgui.imgee.viewer.ZoomableViewport.__init__
+XPPython3.xp_imgui.imgee.viewer.DocumentViewer.__init__
+XPPython3.xp_imgui.imgee.viewer.DocumentViewer.__getattr__

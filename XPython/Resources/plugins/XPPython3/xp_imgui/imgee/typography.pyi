@@ -1,0 +1,33 @@
+# Type stub for xp_imgui.imgee.typography (ImGee's extensions/Typography). Roles are per window.
+from enum import IntEnum
+from typing import Optional
+
+from .. import imgui
+
+class FontRole(IntEnum):
+    regular = 0
+    title = 1
+    small = 2
+    bold = 3
+    bold_large = 4
+    monospace = 5
+    italic = 6
+    monospace_medium = 7
+    bold_italic = 8
+    heading1 = 9
+    heading2 = 10
+    heading3 = 11
+    tiny = 12
+
+def set_font_role(role: int, font: Optional[imgui.ImFont], /) -> None:
+    """Call from the window's draw callback (inside a frame)."""
+def clear_font_roles() -> None: ...
+def push_font_role(role: int, /) -> None: ...
+def pop_font_role() -> None: ...
+def title_text(text: str, /) -> None: ...
+def small_text(text: str, /) -> None: ...
+def tiny_text(text: str, /) -> None: ...
+def mono_text(text: str, /) -> None: ...
+def bold_italic_text(text: str, /) -> None: ...
+def styled_text(markup: str, /) -> None: ...
+def styled_text_wrapped(markup: str, /) -> None: ...

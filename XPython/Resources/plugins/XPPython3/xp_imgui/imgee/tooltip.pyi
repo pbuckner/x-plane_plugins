@@ -1,0 +1,53 @@
+# Type stub for xp_imgui.imgee.tooltip (ImGee's extensions/TimedTooltip). Timing is in frames.
+from enum import IntEnum
+from typing import Any, Optional, Sequence, Union, final
+
+from .. import imgui
+
+class FontScalePolicy(IntEnum):
+    damped = 0
+    fixed_chrome = 1
+    linear_inherit = 2
+
+_RGBA = tuple[float, float, float, float]
+_HashId = Union[int, str]
+
+@final
+class Config:
+    """ImGee's TooltipConfig. Config(**fields); copy()."""
+    hover_delay_cycles: int
+    max_display_cycles: int
+    grace_period_cycles: int
+    size_skew_multiplier: float
+    enable_wiggle_latch: bool
+    default_wrap_width: float
+    min_wrap_width: float
+    max_wrap_width: float
+    padding: tuple[float, float]
+    item_spacing: tuple[float, float]
+    frame_padding: tuple[float, float]
+    indent_spacing: float
+    bullet_spacing: float
+    font_scale_policy: int
+    font_scale_multiplier: float
+    font_scale: float
+    bg_color: _RGBA
+    border_color: _RGBA
+    text_color: _RGBA
+    def __init__(self, **fields: Any) -> None: ...
+    def copy(self) -> "Config": ...
+    def __copy__(self) -> "Config": ...
+    def __replace__(self, **fields: Any) -> "Config": ...
+
+def get_config() -> Config: ...
+def get_default_config() -> Optional[Config]: ...
+def set_default_config(config: Optional[Config], /) -> None: ...
+def text(text: str, config: Optional[Config] = None) -> bool: ...
+def text_unformatted(text: str, config: Optional[Config] = None) -> bool: ...
+def text_md(markdown: str, config: Optional[Config] = None) -> bool: ...
+def text_md_link(markdown: str, config: Optional[Config] = None) -> bool: ...
+def text_proxy(hash_id: _HashId, is_hovered: bool, text: str, config: Optional[Config] = None) -> bool: ...
+def text_md_proxy(hash_id: _HashId, is_hovered: bool, markdown: str, config: Optional[Config] = None) -> bool: ...
+def begin_stationary_tooltip(hash_id: _HashId, config: Optional[Config] = None) -> bool: ...
+def end_stationary_tooltip(hash_id: _HashId, /) -> None: ...
+def clear_active_tooltip() -> None: ...

@@ -10,8 +10,9 @@
 # The release zips pick the three modules up from mac/, lin/ and win/ (see the zip rule in ../Makefile),
 # as they do XPPython3.xpl.
 #
-# Sources: the XPython/imgui and XPython/nanobind submodules, and XPython/_imgui (module.cpp, the
-# ImGui configuration, and the generated bindings vendored from imgui_bundle in _imgui/generated).
+# Sources: the XPython/imgui, XPython/nanobind and XPython/ImGee submodules, and XPython/_imgui
+# (module.cpp, the ImGui configuration, the generated bindings vendored from imgui_bundle in
+# _imgui/generated, and ImGee's bindings in _imgui/imgee).
 #
 # Python symbols are left for the loader: on macOS with -undefined dynamic_lookup, on Linux by
 # default (XPPython3 dlopen()s libpython RTLD_GLOBAL), on Windows through python312.dll's import
@@ -23,6 +24,7 @@ IMGUI_ROOT    := $(abspath $(IMGUI_MK_DIR)..)
 IMGUI_SRCDIR  := $(IMGUI_ROOT)/imgui
 IMGUI_NBDIR   := $(IMGUI_ROOT)/nanobind
 IMGUI_BINDDIR := $(IMGUI_ROOT)/_imgui
+IMGUI_GEEDIR  := $(IMGUI_ROOT)/ImGee
 IMGUI_OBJDIR  := imgui_obj
 IMGUI_INSTALL := $(IMGUI_ROOT)/Resources/plugins/XPPython3/xp_imgui
 
@@ -37,6 +39,13 @@ IMGUI_DEFS := -DIMGUI_BUNDLE_PYTHON_API '-DIMGUI_USER_CONFIG="xp_imgui_config.h"
 IMGUI_CORE := imgui imgui_draw imgui_widgets imgui_tables imgui_demo imgui_stacklayout
 IMGUI_NB   := nb_internals nb_func nb_type nb_enum nb_ndarray nb_static_property common error trampoline implicit
 IMGUI_GEN  := pybind_imgui pybind_imgui_internal imgui_pywrappers imgui_internal_pywrappers
+# ImGee's bindings (_imgui/imgee/*.cpp), and ImGee's one source file (its stb_image decoder)
+IMGUI_GEE  := binding casts mod_themes mod_badges_icons mod_widgets mod_tooltip mod_markdown \
+              mod_typography mod_viewer mod_demo
+IMGUI_GEE_HDRS := $(wildcard $(IMGUI_BINDDIR)/imgee/*.h)
+# IMGEE_EXTERNAL_STB_IMAGE: stb_image is compiled once, in imgee_stb_image.cpp.
+# IMGEE_NO_IMGWINDOW_BRIDGE: not an ImgWindow host. ImGee headers are third-party: no warnings.
+IMGUI_GEE_FLAGS := -I$(IMGUI_GEEDIR) -I$(IMGUI_BINDDIR)/imgee -DIMGEE_EXTERNAL_STB_IMAGE -DIMGEE_NO_IMGWINDOW_BRIDGE -w
 
 # Per platform:
 #   IMGUI_ARCHS     one object directory (and link) per entry; only macOS has more than one
@@ -114,11 +123,18 @@ $(IMGUI_OBJDIR)/$(1)/gen_%.o: $(IMGUI_BINDDIR)/generated/%.cpp $(IMGUI_BINDDIR)/
 $(IMGUI_OBJDIR)/$(1)/module.o: $(IMGUI_BINDDIR)/module.cpp $(IMGUI_BINDDIR)/xp_imgui_config.h
 	@mkdir -p $$(@D)
 	$(CXX) $(call IMGUI_TARGET,$(1)) $(IMGUI_CXXFLAGS) $(IMGUI_OPT_BIND) -Wall -Wextra -c $$< -o $$@
+$(IMGUI_OBJDIR)/$(1)/gee_%.o: $(IMGUI_BINDDIR)/imgee/%.cpp $(IMGUI_GEE_HDRS) $(IMGUI_BINDDIR)/xp_imgui_config.h
+	@mkdir -p $$(@D)
+	$(CXX) $(call IMGUI_TARGET,$(1)) $(IMGUI_CXXFLAGS) $(IMGUI_GEE_FLAGS) $(IMGUI_OPT) -c $$< -o $$@
+$(IMGUI_OBJDIR)/$(1)/gee_imgee_stb_image.o: $(IMGUI_GEEDIR)/imgee_stb_image.cpp
+	@mkdir -p $$(@D)
+	$(CXX) $(call IMGUI_TARGET,$(1)) $(IMGUI_CXXFLAGS) $(IMGUI_GEE_FLAGS) $(IMGUI_OPT) -c $$< -o $$@
 
 $(IMGUI_OBJDIR)/$(1)/$(IMGUI_MODULE): $(IMGUI_OBJDIR)/$(1)/module.o \
 		$(patsubst %,$(IMGUI_OBJDIR)/$(1)/core_%.o,$(IMGUI_CORE) imgui_stdlib) \
 		$(patsubst %,$(IMGUI_OBJDIR)/$(1)/nb_%.o,$(IMGUI_NB)) \
 		$(patsubst %,$(IMGUI_OBJDIR)/$(1)/gen_%.o,$(IMGUI_GEN)) \
+		$(patsubst %,$(IMGUI_OBJDIR)/$(1)/gee_%.o,$(IMGUI_GEE) imgee_stb_image) \
 		$(IMGUI_LINKDEPS)
 	$(call IMGUI_LINK,$(1)) -o $$@ $$(filter %.o,$$^) $(IMGUI_LIBS)
 endef
@@ -137,7 +153,10 @@ $(IMGUI_MODULE): $(IMGUI_OBJDIR)/$(IMGUI_ARCHS)/$(IMGUI_MODULE)
 	@file $@
 endif
 
+# rm first: on macOS, overwriting a loaded or cached signed binary in place (same inode) gets the next
+# process that loads it killed (SIGKILL, code signature mismatch). A new file avoids that.
 imgui-install: $(IMGUI_MODULE)
+	rm -f $(IMGUI_INSTALL)/$(IMGUI_MODULE)
 	cp $(IMGUI_MODULE) $(IMGUI_INSTALL)/
 
 else

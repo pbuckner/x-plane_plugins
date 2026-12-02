@@ -1,6 +1,7 @@
 from XPPython3 import xp
 from typing import Optional, Any
 import re
+import json
 import tempfile
 import os
 import queue
@@ -38,7 +39,7 @@ def load_requirements(requirements: Optional[list | str] = None, force: bool = F
 
     if not force:
         cmd = [xp.pythonExecutable,
-               '-m', 'pip', 'list']
+               '-s', '-m', 'pip', 'list']
         installed: dict = {}
         with subprocess.Popen(cmd,
                               stdout=subprocess.PIPE,
@@ -84,6 +85,18 @@ def load_requirements(requirements: Optional[list | str] = None, force: bool = F
 
 
 def load_packages(packages: Optional[list | str] = None, start_message: Optional[str] = None, end_message: Optional[str] = None) -> bool:
+    """Install (or upgrade) the given python package(s) using pip.
+
+    packages may be a single package name/specifier string, or a list of them,
+    e.g., 'numpy' or ['numpy', 'requests>=2.30'].
+
+    pip runs asynchronously in a background thread; its output is displayed in a
+    "PIP Output" popup window and copied to the XPPython3 log when complete.
+    start_message / end_message, if provided, are displayed before / after pip output.
+
+    Returns False if no packages were provided, True once pip has been started.
+    (True does not indicate the install succeeded.)
+    """
     if not packages:
         return False
     packages = [packages,] if isinstance(packages, str) else packages
@@ -103,6 +116,53 @@ def load_packages(packages: Optional[list | str] = None, start_message: Optional
            ] + packages
     startPipCall(cmd, {'start': start_message, 'end': end_message}, temp_file=None)
     return True
+
+
+def remove_packages(packages: Optional[list | str] = None, start_message: Optional[str] = None, end_message: Optional[str] = None) -> bool:
+    """Uninstall the given python package(s) using pip.
+
+    packages may be a single package name string, or a list of them,
+    e.g., 'numpy' or ['numpy', 'requests']. Uninstall is not confirmed (--yes).
+
+    pip runs asynchronously in a background thread; its output is displayed in a
+    "PIP Output" popup window and copied to the XPPython3 log when complete.
+    start_message / end_message, if provided, are displayed before / after pip output.
+
+    Returns False if no packages were provided, True once pip has been started.
+    (True does not indicate the packages were removed.)
+    """
+    if not packages:
+        return False
+    packages = [packages,] if isinstance(packages, str) else packages
+    if start_message is None:
+        start_message = ""
+    if end_message is None:
+        end_message = "This information has been added to XPPython3 log file."
+
+    mode = os.stat(xp.pythonExecutable).st_mode
+    if not mode & stat.S_IXUSR:
+        os.chmod(xp.pythonExecutable, mode | stat.S_IXUSR | stat.S_IXGRP)
+    cmd = [xp.pythonExecutable,
+           '-s', '-m', 'pip', 'uninstall', '--yes',
+           ] + packages
+    startPipCall(cmd, {'start': start_message, 'end': end_message}, temp_file=None)
+    return True
+
+
+def list_packages() -> list[tuple[str, str]]:
+    """Return list of (package_name, version) for currently installed packages.
+    Runs synchronously; returns empty list on error."""
+    mode = os.stat(xp.pythonExecutable).st_mode
+    if not mode & stat.S_IXUSR:
+        os.chmod(xp.pythonExecutable, mode | stat.S_IXUSR | stat.S_IXGRP)
+    cmd = [xp.pythonExecutable,
+           '-s', '-m', 'pip', 'list', '--format=json', '--disable-pip-version-check']
+    try:
+        result = subprocess.run(cmd, capture_output=True, encoding='utf-8', check=True)
+        return [(p['name'], p['version']) for p in json.loads(result.stdout)]
+    except (subprocess.CalledProcessError, PermissionError, FileNotFoundError, ValueError, KeyError) as e:
+        xp.log(f"xp_pip list_packages failed: {e}")
+        return []
 
 
 def startPipCall(cmd: Optional[list] = None, msgs: Optional[dict] = None, temp_file: Optional[str] = None) -> None:

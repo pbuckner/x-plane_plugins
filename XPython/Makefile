@@ -172,7 +172,8 @@ else
 endif
 
 
-StandardPythonUtils = Resources/plugins/XPPython3/xp.py Resources/plugins/XPPython3/xp_imgui/ Resources/plugins/XPPython3/I_PI_Updater.py Resources/plugins/XPPython3/scriptupdate.py Resources/plugins/XPPython3/scriptconfig.py Resources/plugins/XPPython3/I_PI_FirstTime.py Resources/plugins/XPPython3/zip_download.py
+StandardPythonUtils = Resources/plugins/XPPython3/xp.py Resources/plugins/XPPython3/xp_imgui/ Resources/plugins/XPPython3/I_PI_Updater.py Resources/plugins/XPPython3/scriptupdate.py Resources/plugins/XPPython3/scriptconfig.py Resources/plugins/XPPython3/I_PI_FirstTime.py Resources/plugins/XPPython3/zip_download.py \
+	Resources/plugins/XPPython3/I_PI_Devel/I_PI_Devel.py $(wildcard Resources/plugins/XPPython3/I_PI_Devel/devel/*.py)
 
 # XPPython3's ImGui module, built on each platform with `make imgui` (see _imgui/imgui.mk)
 ImguiModules = mac/_imgui.cpython-312-darwin.so lin/_imgui.cpython-312-x86_64-linux-gnu.so win/_imgui.cp312-win_amd64.pyd
@@ -211,6 +212,9 @@ Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPyth
 		$(ZIP) xp.zip -q -u XPPython3/*.pyi ; \
 		$(ZIP) xp.zip -q -u XPPython3/*/*.pyi ; \
 		$(ZIP) xp.zip -q -u XPPython3/xp_imgui/_imgui.* ; \
+		$(ZIP) xp.zip -q -u XPPython3/xp_imgui/imgee/*.py XPPython3/xp_imgui/imgee/*.pyi ; \
+		$(ZIP) xp.zip -q -u XPPython3/xp_imgui/imgee/fonts/* ; \
+		$(ZIP) xp.zip -q -u XPPython3/I_PI_Devel/devel/*.py ; \
 		$(ZIP) xp.zip -q -u XPPython3/cursors/*.cur ; \
 		$(ZIP) xp.zip -q -u XPPython3/cursors/*.png ; \
 		$(ZIP) xp.zip -q -u XPPython3/cursors/*.xcf ; \

@@ -10,6 +10,10 @@ from XPPython3.updater import Pip, About, Performance, Preferences, Usage
 from XPPython3.updater.version import calc_update
 from XPPython3.xp_typing import XPLMCommandPhase, XPLMCommandRef, XPLMMenuID
 
+# The XPPython3 menu, once XPluginStart has made it: other internal plugins add to it -- from their XPluginEnable,
+# which runs after every plugin's XPluginStart (e.g. I_PI_Devel's Devel submenu).
+XPPython3_Menu: Optional[XPLMMenuID] = None
+
 
 class MyConfig(scriptupdate.Updater):
     Name = "XPPython3 Updater"
@@ -93,7 +97,9 @@ class PythonInterface(MyConfig):
         self.about.config = self.config
         xp.registerFlightLoopCallback(self.performance.fLCallback, 0, None)
 
+        global XPPython3_Menu  # pylint: disable=global-statement
         self.menu = xp.createMenu('XPPython3', handler=self.menuHandler)
+        XPPython3_Menu = self.menu
         xp.appendMenuItemWithCommand(self.menu, 'About', self.cmds[2]['commandRef'])
         xp.appendMenuItemWithCommand(self.menu, 'Preferences', self.cmds[4]['commandRef'])
         # xp.appendMenuItemWithCommand(self.menu, 'Disable scripts', xp.findCommand('XPPython3/disableScripts'))

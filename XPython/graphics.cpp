@@ -240,7 +240,7 @@ static PyObject *XPLMDrawStringFun(PyObject *self, PyObject *args, PyObject *kwa
     inColorRGB[1] = WHITE_COLOR[1];
     inColorRGB[2] = WHITE_COLOR[2];
   } else if(PySequence_Size(rgbList) != 3){
-    PyErr_SetString(PyExc_TypeError , "inColourRGB must have 3 items");
+    PyErr_SetString(PyExc_TypeError , "rgb must have 3 items");
     return nullptr;
   } else {
     inColorRGB[0] = PyFloat_AsDouble(PySequence_GetItem(rgbList, 0));
@@ -288,7 +288,7 @@ static PyObject *XPLMDrawNumberFun(PyObject *self, PyObject *args, PyObject *kwa
     inColorRGB[1] = WHITE_COLOR[1];
     inColorRGB[2] = WHITE_COLOR[2];
   } else if(PySequence_Size(rgbList) != 3){
-    PyErr_SetString(PyExc_TypeError , "inColourRGB must have 3 items");
+    PyErr_SetString(PyExc_TypeError , "rgb must have 3 items");
     return nullptr;
   } else {
     inColorRGB[0] = PyFloat_AsDouble(PySequence_GetItem(rgbList, 0));

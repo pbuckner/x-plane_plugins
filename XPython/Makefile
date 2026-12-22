@@ -175,13 +175,14 @@ endif
 StandardPythonUtils = Resources/plugins/XPPython3/xp.py Resources/plugins/XPPython3/xp_imgui/ Resources/plugins/XPPython3/I_PI_Updater.py Resources/plugins/XPPython3/scriptupdate.py Resources/plugins/XPPython3/scriptconfig.py Resources/plugins/XPPython3/I_PI_FirstTime.py Resources/plugins/XPPython3/zip_download.py \
 	Resources/plugins/XPPython3/I_PI_Devel/I_PI_Devel.py $(wildcard Resources/plugins/XPPython3/I_PI_Devel/devel/*.py)
 
-# XPPython3's ImGui module, built on each platform with `make imgui` (see _imgui/imgui.mk)
-ImguiModules = mac/_imgui.cpython-312-darwin.so lin/_imgui.cpython-312-x86_64-linux-gnu.so win/_imgui.cp312-win_amd64.pyd
-
-Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPython3.xpl $(ImguiModules) $(StandardPythonUtils)
+Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPython3.xpl $(StandardPythonUtils)
 	# remove old
-	rm -fr Resources/plugins/xp.zip $(zipfiles)
-	rm -ff Resources/plugins/XPPython3/*/*.xpl
+	rm -f  Resources/plugins/xp.zip $(zipfiles)
+	rm -f  Resources/plugins/XPPython3/*/*.xpl
+	rm -fr Resources/plugins/XPPython3/mac_x64
+	rm -fr Resources/plugins/XPPython3/lin_x64
+	rm -fr Resources/plugins/XPPython3/win_x64
+
 	echo "XPPython3 v$(XPPYTHONVERSION) for Python 3.12" > Resources/plugins/XPPython3/version.txt
 	# make staging directories
 	mkdir -p Resources/plugins/XPPython3/win_x64
@@ -191,8 +192,6 @@ Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPyth
 	cp $(filter win/%.xpl, $^) Resources/plugins/XPPython3/win_x64/XPPython3.xpl
 	cp $(filter mac/%.xpl, $^) Resources/plugins/XPPython3/mac_x64/XPPython3.xpl
 	cp $(filter lin/%.xpl, $^) Resources/plugins/XPPython3/lin_x64/XPPython3.xpl
-	# and the three ImGui modules into xp_imgui/ (each zip keeps only its own, below)
-	cp $(filter %/_imgui.%, $^) Resources/plugins/XPPython3/xp_imgui/
 	# 1) Create full zip file (e.g., xp3X.zip)
 	# 2) for win, mac, lin
 	#    a) duplicate zip
@@ -202,22 +201,18 @@ Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPyth
 	#     xp3-linux.zip 
 	#     xp3-darwin.zip 
 	cd Resources/plugins; \
-		$(ZIP) xp.zip -q -R XPPython3  XPPython3/*_x64/*3.xpl; \
-		$(ZIP) xp.zip -q -u XPPython3/version.txt ; \
+		$(ZIP) xp.zip -q     XPPython3/*_x64/*3.xpl; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.txt'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.py'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.pyi'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.png'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.ttf'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.cur'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.xcf'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.md'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.so'; \
+		$(ZIP) xp.zip -q -Ru XPPython3 '*.pyd'; \
 		$(ZIP) xp.zip -q -u XPPython3/.firstTimeComplete; \
-		$(ZIP) xp.zip -q -u XPPython3/*.png; \
-		$(ZIP) xp.zip -q -u XPPython3/*.md; \
-		$(ZIP) xp.zip -q -u XPPython3/*.py ; \
-		$(ZIP) xp.zip -q -u XPPython3/*/*.py ; \
-		$(ZIP) xp.zip -q -u XPPython3/*.pyi ; \
-		$(ZIP) xp.zip -q -u XPPython3/*/*.pyi ; \
-		$(ZIP) xp.zip -q -u XPPython3/xp_imgui/_imgui.* ; \
-		$(ZIP) xp.zip -q -u XPPython3/xp_imgui/imgee/*.py XPPython3/xp_imgui/imgee/*.pyi ; \
-		$(ZIP) xp.zip -q -u XPPython3/xp_imgui/imgee/fonts/* ; \
-		$(ZIP) xp.zip -q -u XPPython3/I_PI_Devel/devel/*.py ; \
-		$(ZIP) xp.zip -q -u XPPython3/cursors/*.cur ; \
-		$(ZIP) xp.zip -q -u XPPython3/cursors/*.png ; \
-		$(ZIP) xp.zip -q -u XPPython3/cursors/*.xcf ; \
 		$(ZIP) xp.zip -q -u -r XPPython3/Drop\ Q*.app;
 	# That's the same as the 'upgrade' -- python-less -- version
 	cp Resources/plugins/xp.zip Resources/plugins/xp3upgrade-win32.zip
@@ -227,9 +222,6 @@ Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPyth
 	$(ZIP) -d -q Resources/plugins/xp3upgrade-win32.zip  XPPython3/lin_\* XPPython3/mac_\* XPPython3/Drop\ \* XPPython3/Authori\*
 	$(ZIP) -d -q Resources/plugins/xp3upgrade-darwin.zip XPPython3/lin_\* XPPython3/win_\*
 	$(ZIP) -d -q Resources/plugins/xp3upgrade-linux.zip  XPPython3/mac_\* XPPython3/win_\* XPPython3/Drop\ \* XPPython3/Authori\*
-	$(ZIP) -d -q Resources/plugins/xp3upgrade-win32.zip  XPPython3/xp_imgui/_imgui.cpython-312-\*
-	$(ZIP) -d -q Resources/plugins/xp3upgrade-darwin.zip XPPython3/xp_imgui/_imgui.cpython-312-x86_64-linux-gnu.so XPPython3/xp_imgui/_imgui.cp312-win_amd64.pyd
-	$(ZIP) -d -q Resources/plugins/xp3upgrade-linux.zip  XPPython3/xp_imgui/_imgui.cpython-312-darwin.so XPPython3/xp_imgui/_imgui.cp312-win_amd64.pyd
 
 
 	# Copy "Python3.12" distro
@@ -246,7 +238,6 @@ Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPyth
 	cd Resources/plugins; $(ZIP) xp3-linux.zip  -q -u -r XPPython3/lin_x64/python3.12
 	cd Resources/plugins; $(ZIP) xp3-win32.zip  -q -u -r XPPython3/win_x64
 	#
-	sleep 30
 	rm -fr Resources/plugins/XPPython3/mac_x64
 	rm -fr Resources/plugins/XPPython3/lin_x64
 	rm -fr Resources/plugins/XPPython3/win_x64
@@ -305,5 +296,3 @@ clean_current_directory:
 %.clean: %
 	$(MAKE) -C $< clean_current_directory
 
-# _imgui: the Dear ImGui extension module (make -C mac imgui); see _imgui/imgui.mk
-include $(dir $(lastword $(MAKEFILE_LIST)))_imgui/imgui.mk

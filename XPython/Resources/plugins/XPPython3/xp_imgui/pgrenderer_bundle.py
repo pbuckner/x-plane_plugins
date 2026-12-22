@@ -3,8 +3,8 @@
 # Nor should you need to call it directly as it is normally called only
 # by xp_imgui.Window() / AvionicsDevice().
 #
-# The ImGui 1.92+ twin of pgrenderer.py, for XPPython3's own
-# xp_imgui.imgui (same API; the module comes from the host's adapter): renders
+# The ImGui 1.92+ twin of pgrenderer.py, for imgui-bundle's
+# imgui (the module comes from the host's adapter): renders
 # ImGui frames through xp.drawCalls(), touching NO OpenGL.
 #
 # Differences from pgrenderer.py, all because of ImGui 1.92+:
@@ -31,7 +31,7 @@ def _bufferAt(address: int, nbytes: int) -> Any:
 
 class XPPanelGraphicsRenderer:
     def __init__(self: Self, window: Any) -> None:
-        # The imgui module this window draws with: XPPython3's own (xp_imgui.imgui), from the host's adapter.
+        # The imgui module this window draws with (imgui_bundle's), from the host's adapter.
         self.imgui = window.adapter.imgui
         self._vertexSize = self.imgui.VERTEX_SIZE
         self._indexSize = self.imgui.INDEX_SIZE
@@ -142,7 +142,8 @@ class XPPanelGraphicsRenderer:
         xp.transformPush()
         try:
             xp.transformTranslate(originX, originY)
-            xp.transformScale(1.0, -1.0)          # Y down, as ImGui expects
+            sx, sy = getattr(self.window, "contentScale", (1.0, 1.0))
+            xp.transformScale(sx, -sy)            # Y down, as ImGui expects (and Window.setContentScale())
             self._drawLists(draw_data, display_width, display_height)
         finally:
             xp.transformPop()

@@ -8,7 +8,7 @@
 #
 # 2) Create an xp_imgui.AvionicsDevice(), passing in your drawCallback
 #      device = AvionicsDevice(screenWidth=400, screenHeight=300,
-#                              draw=drawCallback, deviceID='myplugin.pfd')
+#                              screenDraw=drawCallback, deviceID='myplugin.pfd')
 #      device.popup(True)          # show the 2-D pop-up
 #
 # 3) When you're done with the device, destroy it
@@ -42,13 +42,22 @@ class AvionicsDevice(ImguiHost):
                  screenWidth: int = 400, screenHeight: int = 300,
                  bezelWidth: Optional[int] = None, bezelHeight: Optional[int] = None,
                  screenOffsetX: Optional[int] = None, screenOffsetY: Optional[int] = None,
-                 draw: Optional[Callable] = None, refCon: Optional[Any] = None,
+                 screenDraw: Optional[Callable] = None, refCon: Optional[Any] = None,
                  bezelDraw: Optional[Callable] = None, brightness: Optional[Callable] = None,
                  deviceID: str = 'xppython3.imgui.device', deviceName: str = 'imgui device',
                  bezelPad: int = 20,
                  contentType: XPLMWindowContentType = xp.WindowContentTypePanelGraphics,
-                 binding: Union[str, ModuleType, None] = None, defaultFontPath: Optional[str] = None,
-                 defaultFontSize: float = 13.0) -> None:
+                 binding: Union[str, ModuleType, None] = "bundle",      # (a Window's defaults to "pyimgui")
+                 defaultFontPath: Optional[str] = None,
+                 defaultFontSize: float = 16.0, theme: Any = None,
+                 drawAfter: Optional[Callable] = None,
+                 draw: Optional[Callable] = None) -> None:
+        """draw: deprecated, the name screenDraw had in XPPython3 4.8.0."""
+        if draw is not None:
+            if screenDraw is not None:
+                raise TypeError("xp_imgui.AvionicsDevice: give screenDraw only, not draw (its old name) as well")
+            xp.log(f"[xp_imgui] AvionicsDevice {deviceID!r}: draw= is deprecated, use screenDraw=")
+            screenDraw = draw
         if contentType != xp.WindowContentTypePanelGraphics:
             raise ValueError("xp_imgui.AvionicsDevice requires "
                              "contentType=WindowContentTypePanelGraphics; the OpenGL renderer "
@@ -67,9 +76,11 @@ class AvionicsDevice(ImguiHost):
 
         # Builds the imgui context and the renderer, before the device exists: the
         # device can be drawn as soon as it is created.
-        super().__init__(draw=draw, refCon=refCon, contentType=contentType, binding=binding,
+        super().__init__(draw=screenDraw, refCon=refCon, contentType=contentType, binding=binding,
                          defaultFontPath=defaultFontPath, defaultFontSize=defaultFontSize,
-                         cursors=False)          # a device screen has no cursor callback: X-Plane's cursor
+                         theme=theme, drawAfter=drawAfter)
+                         # (no ImGui cursors: imguiScreenCursor() only tracks hover and returns
+                         # xp.CursorDefault, so X-Plane's cursor always shows over the screen)
 
 
         self.avionicsID = xp.createAvionicsEx(
@@ -114,6 +125,12 @@ class AvionicsDevice(ImguiHost):
     def callUserDraw(self: Self) -> None:
         if self.drawFunc:
             self.drawFunc(self.avionicsID, self.refCon)
+
+    def callUserDrawAfter(self: Self) -> None:
+        """drawAfter(avionicsID, refCon), as draw(): a device has no windowID. In the screen's own
+        panel coordinates: (0, 0) its bottom-left, Y up."""
+        if self.drawAfter is not None:
+            self.drawAfter(self.avionicsID, self.refCon)
 
     def hasInputFocus(self: Self) -> bool:
         if self.avionicsID is None:

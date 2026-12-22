@@ -88,10 +88,10 @@ def _reapOrphanLoops() -> None:
 
 class Window(ImguiHost):
     def __init__(self: Self, left: int = 100, top: int = 200, right: int = 200, bottom: int = 100, visible: int = 0,
-                 draw: Callable = None, refCon: Any = None, decoration: int = 1, layer: int = 1,
+                 draw: Optional[Callable] = None, refCon: Any = None, decoration: int = 1, layer: int = 1,
                  contentType: int = xp.WindowContentTypeOpenGL, binding: Union[str, ModuleType, None] = None,
-                 defaultFontPath: str = None, defaultFontSize: float = 13.0,
-                 cursors: bool = True, theme: Any = None, drawAfter: Callable = None) -> None:
+                 defaultFontPath: Optional[str] = None, defaultFontSize: float = 16.0,
+                 theme: Any = None, drawAfter: Optional[Callable] = None) -> None:
         self.createWindow_t = CreateWindow_t(left, top, right, bottom, visible, draw, None, None, None, None,
                                              refCon, decoration, layer, None, contentType)
         self.windowID: Optional[XPLMWindowID] = None
@@ -115,7 +115,7 @@ class Window(ImguiHost):
         # Builds the imgui context and the renderer. Must run before createWindowEx:
         # the window can be drawn as soon as it exists.
         super().__init__(draw=draw, refCon=refCon, contentType=contentType, binding=binding,
-                         defaultFontPath=defaultFontPath, defaultFontSize=defaultFontSize, cursors=cursors,
+                         defaultFontPath=defaultFontPath, defaultFontSize=defaultFontSize,
                          theme=theme, drawAfter=drawAfter)
 
         # Here, we create the XP window, but pass to it "our" callbacks (e.g., self.drawWindow, self.handleMouseClick)
@@ -216,7 +216,21 @@ class Window(ImguiHost):
     # ---- ImguiHost hooks -----------------------------------------------------
 
     def displaySize(self: Self) -> tuple[float, float]:
-        return self.mRight - self.mLeft, self.mTop - self.mBottom
+        sx, sy = self.contentScale              # ImGui lays out in unscaled pixels (see setContentScale())
+        return (self.mRight - self.mLeft) / sx, (self.mTop - self.mBottom) / sy
+
+    def setContentScale(self: Self, sx: float = 1.0, sy: Optional[float] = None) -> None:
+        """Scale everything ImGui draws by (sx, sy) -- sy defaults to sx: ImGui then lays out in a window of
+        (width / sx, height / sy) pixels, and its output is stretched to fill the real one, mouse included.
+        E.g. (w / W, h / H) keeps the content of a W x H window however the window is resized. (1, 1),
+        the default, is no scaling. Applies from the next frame."""
+        sy = sx if sy is None else sy
+        if sx <= 0 or sy <= 0:
+            raise ValueError(f"content scale must be positive, not ({sx}, {sy})")
+        self.contentScale = (float(sx), float(sy))
+
+    def getContentScale(self: Self) -> tuple[float, float]:
+        return self.contentScale
 
     def panelOrigin(self: Self) -> tuple[float, float]:
         # mLeft / mTop are refreshed from xp.getWindowGeometry() in imguiDrawWindow,
@@ -328,10 +342,12 @@ class Window(ImguiHost):
         imguiY = self.mTop - y
         if imguiY < 0 or imguiY > (self.mTop - self.mBottom):
             return -sys.float_info.max, -sys.float_info.max
-        return imguiX, imguiY
+        sx, sy = self.contentScale
+        return imguiX / sx, imguiY / sy
 
     def translateImguiToBoxel(self: Self, x: float, y: float) -> tuple[int, int]:
-        return int(self.mLeft + x), int(self.mTop - y)
+        sx, sy = self.contentScale
+        return int(self.mLeft + x * sx), int(self.mTop - y * sy)
 
     def boxelsToNative(self: Self, x: float, y: float) -> tuple[int, int]:
         # vrEnabledRef = XPLMFindDataRef("sim/graphics/VR/enabled");

@@ -3,7 +3,7 @@
 #
 # Adapter between ImguiHost and the original `imgui` (pyimgui) binding.
 # ImguiHost never touches a binding directly; it calls the methods below.
-# _adapter_bundle.py implements the same interface for XPPython3's own ImGui (xp_imgui.imgui).
+# _adapter_bundle.py implements the same interface for imgui-bundle's ImGui.
 #
 # Interface (all `io` arguments are the binding's own io object):
 #   name, imgui
@@ -95,6 +95,12 @@ class PyImguiAdapter:
         Runs before the renderer is created, which uploads the atlas."""
         io.fonts.add_font_from_file_ttf(path, size)
 
+    def load_default_font(self, io: Any, size: float) -> None:
+        """The default font when none is given: ImGui's built-in one (basic Latin), as always."""
+
+    def set_font_roles(self, io: Any, size: float) -> None:
+        """ImGee's font roles: none (pyimgui has no ImGee)."""
+
     # ---- frame ---------------------------------------------------------------
 
     def set_display(self, io: Any, width: float, height: float) -> None:
@@ -119,6 +125,16 @@ class PyImguiAdapter:
         return imgui.get_draw_data()
 
     # ---- input ---------------------------------------------------------------
+
+    def end_text_input(self) -> None:
+        """Deactivate the active widget, if this pyimgui exposes a way to (it may not: the host's
+        keyboard-released latch then keeps focus with X-Plane until the next click in the window)."""
+        clear = getattr(getattr(self.imgui, 'internal', None), 'clear_active_id', None)
+        if clear is not None:
+            try:
+                clear()
+            except Exception:  # pylint: disable=broad-except
+                pass
 
     def release_all_keys(self, io: Any) -> None:
         # otherwise we'll think any keys used to defocus the keyboard are still down!

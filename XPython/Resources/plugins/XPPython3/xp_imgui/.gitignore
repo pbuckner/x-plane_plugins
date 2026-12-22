@@ -1,3 +1,0 @@
-# built by make -C <platform> imgui-install (see XPython/_imgui/imgui.mk)
-_imgui.*.so
-_imgui.*.pyd

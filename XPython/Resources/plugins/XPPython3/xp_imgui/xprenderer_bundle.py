@@ -3,8 +3,8 @@
 # Nor should you need to call it directly as it is normally called only
 # by xp_imgui.Window(). You should be using xp_imgui.Window()
 #
-# The ImGui 1.92+ twin of xprenderer.py, for XPPython3's own
-# xp_imgui.imgui (same API; the module comes from the host's adapter): connects it with X-Plane's
+# The ImGui 1.92+ twin of xprenderer.py, for imgui-bundle's
+# imgui (the module comes from the host's adapter): connects it with X-Plane's
 # OpenGL using the fixed-function pipeline (a programmable-pipeline renderer is not what we
 # want in X-Plane's GL state).
 #
@@ -30,7 +30,7 @@ from typing import Any, Self
 
 class XPRenderer:
     def __init__(self: Self, window: Any) -> None:
-        # The imgui module this window draws with: XPPython3's own (xp_imgui.imgui), from the host's adapter.
+        # The imgui module this window draws with (imgui_bundle's), from the host's adapter.
         self.imgui = window.adapter.imgui
         self._vertexSize = self.imgui.VERTEX_SIZE
         self._indexSize = self.imgui.INDEX_SIZE
@@ -141,6 +141,7 @@ class XPRenderer:
         GL.glPushMatrix()
         GL.glScalef(1.0, -1.0, 1.0)
         GL.glTranslatef(mLeft, -mTop, 0.0)
+        GL.glScalef(*window.contentScale, 1.0)   # Window.setContentScale() (clip rects: translateImguiToBoxel)
 
         gltype = GL.GL_UNSIGNED_SHORT if self._indexSize == 2 else GL.GL_UNSIGNED_INT
 

@@ -162,7 +162,8 @@ class XPPanelGraphicsRenderer:
         xp.transformPush()
         try:
             xp.transformTranslate(originX, originY)
-            xp.transformScale(1.0, -1.0)          # Y down, as ImGui expects
+            sx, sy = getattr(self.window, "contentScale", (1.0, 1.0))
+            xp.transformScale(sx, -sy)            # Y down, as ImGui expects (and Window.setContentScale())
             self._drawLists(draw_data, display_width, display_height)
         finally:
             xp.transformPop()

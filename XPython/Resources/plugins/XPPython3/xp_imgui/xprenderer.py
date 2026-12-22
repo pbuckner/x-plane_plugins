@@ -104,6 +104,7 @@ class XPRenderer(FixedPipelineRenderer):
         GL.glPushMatrix()
         GL.glScalef(1.0, -1.0, 1.0)
         GL.glTranslatef(mLeft, -mTop, 0.0)
+        GL.glScalef(*window.contentScale, 1.0)   # Window.setContentScale() (clip rects: translateImguiToBoxel)
 
         for commands in draw_data.commands_lists:
             idx_buffer = commands.idx_buffer_data

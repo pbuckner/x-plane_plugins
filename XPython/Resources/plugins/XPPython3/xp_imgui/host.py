@@ -22,11 +22,11 @@ import traceback
 
 from XPPython3 import xp
 from XPPython3.xp_typing import XPLMCursorStatus
-from ._binding import PYIMGUI, XPIMGUI, resolve_binding
+from ._binding import BUNDLE, PYIMGUI, resolve_binding
 
-# NOTE: neither `imgui` (pyimgui) nor xp_imgui.imgui is imported here. Which binding a host
+# NOTE: neither `imgui` (pyimgui) nor imgui_bundle is imported here. Which binding a host
 # uses is decided PER HOST by the explicit binding= argument (see _binding.py); all binding-specific
-# work lives in _adapter_pyimgui.py (pyimgui) / _adapter_bundle.py (XPPython3's ImGui), imported on demand.
+# work lives in _adapter_pyimgui.py (pyimgui) / _adapter_bundle.py (imgui_bundle + imgee), imported on demand.
 # Likewise neither OpenGL nor .xprenderer is imported here. Both are pulled in by
 # makeRenderer() only when contentType selects the OpenGL renderer, so a
 # panel-graphics host has no PyOpenGL dependency at all. xprenderer.py carries its
@@ -38,9 +38,9 @@ def makeAdapter(kind: str) -> Any:
     if kind == PYIMGUI:
         from ._adapter_pyimgui import PyImguiAdapter
         return PyImguiAdapter()
-    if kind == XPIMGUI:
-        from ._adapter_bundle import XPImguiAdapter
-        return XPImguiAdapter()
+    if kind == BUNDLE:
+        from ._adapter_bundle import BundleAdapter
+        return BundleAdapter()
     raise ValueError(f"unknown imgui binding {kind!r}")
 
 
@@ -49,28 +49,51 @@ def loge(s: str) -> None:
     xp.log(f'{s}\n{traceback.format_exc()}')
 
 
+# Keyboard-focus tracing, to XPPython3Log.txt: set True (e.g. from the Console:
+#     import XPPython3.xp_imgui.host as h; h.DEBUG_FOCUS = True
+# ) to log every focus change xp_imgui windows see or make.
+DEBUG_FOCUS = False
+
+
+def _focusLog(host: Any, what: str) -> None:
+    if DEBUG_FOCUS:
+        xp.log(f"[xp_imgui focus] {type(host).__name__} {getattr(host, 'windowID', None)}: {what}")
+
+
 class ImguiHost:
     def __init__(self: Self, draw: Optional[Callable] = None, refCon: Optional[Any] = None,
                  contentType: int = xp.WindowContentTypeOpenGL,
                  binding: Union[str, ModuleType, None] = None, defaultFontPath: Optional[str] = None,
-                 defaultFontSize: float = 13.0, cursors: bool = True,
+                 defaultFontSize: float = 16.0,
                  theme: Optional[Any] = None, drawAfter: Optional[Callable] = None) -> None:
-        """cursors: let ImGui choose the mouse cursor. X-Plane's cursor is hidden over the
-        window and ImGui draws its own, in the shape each widget asks for (I-beam over text
-        input, hand over links and tooltip targets, resize arrows...). On by default, as in
-        FlyWithLua; False shows X-Plane's usual arrow and ignores those requests. setCursorHandling() changes it later. Windows only (i.e.,
-        not for Avionics Devices).
+        """theme: the window's color theme (binding='bundle': imgee.themes), applied before each frame
+        whenever it has changed:
+           * an index into imgee.themes.THEME_NAMES (0 Charcoal ... 5 Paper Light): this
+             window's own theme -- getTheme().set(i) changes it later;
+           * a themes.SharedTheme: one choice followed by every window given the same object;
+           * None (the default): ImGui's own colors, unless draw() sets others.
+        For your own styling function, pass themes.SharedTheme(fn), or just call it in draw().
+        setTheme() changes it later.
 
-        defaultFontPath: optional TTF/OTF file to use as the default font (defaultFontSize pixels).
-        ImGui's built-in font covers only basic Latin; for Greek, accents, arrows etc.
-        pass e.g. <X-Plane>/Resources/fonts/DejaVuSans.ttf.
-        This works fully with binding='xppython3'. With 'pyimgui' the font is loaded
-        but only its basic Latin glyphs are available (pyimgui is being deprecated,
-        so no glyph-range option is provided).
+        defaultFontPath: optional TTF/OTF file to use as the default font, instead of:
+           * binding='bundle': ImGee's Roboto (imgee.FONT_DIR), with X-Plane's DejaVuSans
+             merged in for what Roboto lacks (arrows, most symbols) -- accents, Greek, Cyrillic ...
+           * binding='pyimgui': ImGui's built-in font, basic Latin only. A defaultFontPath font
+             is loaded, but only its basic Latin glyphs are available (pyimgui is being
+             deprecated, so no glyph-range option is provided).
+        If it cannot be loaded, the default above is used.
+        More fonts, from anywhere, can be added later with binding='bundle' (ImGui 1.92+):
+        imgui.get_io().fonts.add_font_from_file_ttf(path, size) in your draw(), then
+        imgui.push_font(font, size) / pop_font() -- or io.font_default = font to make it the default.
+        With binding='bundle' every window also starts with Markdown's bold, italic, bold-italic and
+        code fonts (ImGee's Roboto set, as imgee font roles); imgee.set_font_role() replaces any of them.
+
+        defaultFontSize: the default font's size in pixels (16). ImGui's built-in font, pyimgui's
+        default, ignores it.
 
         binding: which version of python imgui module your draw callback is written against:
            * 'pyimgui' (the default, so existing plugins are unchanged),
-           * 'xppython3' (XPPython3's own ImGui: from XPPython3.xp_imgui import imgui),
+           * 'bundle' (the imgui-bundle and imgee packages: from imgui_bundle import imgui; import imgee),
            * or the imported module itself (`binding=imgui`).
 
         drawAfter: optional drawAfter(windowID, refCon), called each frame AFTER ImGui has drawn the
@@ -88,12 +111,15 @@ class ImguiHost:
         self.refCon = refCon
         self.contentType = contentType
         self.stop = False
-        self.useCursors = bool(cursors)
+        self.useCursors = True       # see setCursorHandling()
         self.scrollingAllowed = True   # see setScrolling()
-        self.theme = theme             # see setTheme()
+        self.contentScale = (1.0, 1.0) # see Window.setContentScale(): the renderers scale ImGui's output by it
+        self.theme: Optional[Any] = None   # see setTheme(); set below, once the binding is known
         self.drawAfter = drawAfter     # see setDrawAfter()
         self._releasePending = False   # see setMouse(): latched mouse release
         self._mouseDown = False        # we are the only source of button state
+        self._keyboardReleased = False  # focus lost to something else: don't re-take it (see drawFrame())
+        self._hadFocus = False          # keyboard focus at the previous frame (see drawFrame())
         self._lastFrameTime: Optional[float] = None   # see drawFrame(): io.delta_time
         self.imgui_context = None
         self.renderer: Any = None   # set below; declared first so delete() is safe if __init__ raises
@@ -101,6 +127,7 @@ class ImguiHost:
         self.bindingName = resolve_binding(binding)
         xp.log(f"[xp_imgui] {type(self).__name__} using {self.bindingName}")
         self.adapter = makeAdapter(self.bindingName)
+        self.theme = self._asTheme(theme)
 
         # Restore whatever context was current when we were called: a window may be created from inside
         # another window's draw callback (a button that opens a second window), and that window's frame
@@ -113,11 +140,22 @@ class ImguiHost:
             self.adapter.setup_style()
             self.io = self.adapter.get_io()
             self.configureIO()
+            loaded = False
             if defaultFontPath:
                 try:
                     self.adapter.load_font(self.io, defaultFontPath, defaultFontSize)
+                    loaded = True
                 except Exception:  # pylint: disable=broad-except
-                    loge(f'xp_imgui: could not load font {defaultFontPath}; using the built-in font')
+                    loge(f'xp_imgui: could not load font {defaultFontPath}; using the default font')
+            if not loaded:
+                try:
+                    self.adapter.load_default_font(self.io, defaultFontSize)
+                except Exception:  # pylint: disable=broad-except
+                    loge('xp_imgui: could not load the default font; using the built-in font')
+            try:
+                self.adapter.set_font_roles(self.io, defaultFontSize)   # Markdown's bold, italic and code fonts
+            except Exception:  # pylint: disable=broad-except
+                loge('xp_imgui: could not set the Markdown font roles; bold and italic show in the body font')
             self.renderer = self.makeRenderer(contentType)
         finally:
             if previous is not None:
@@ -191,10 +229,24 @@ class ImguiHost:
                 return
 
             hasFocus = self.hasInputFocus()
-            if io.want_text_input and not hasFocus and self.isFrontmost():
+            if self._hadFocus and not hasFocus and not self._keyboardReleased:
+                # Something else took the keyboard: an X-Plane widget, another window, a plugin's
+                # takeKeyboardFocus(). X-Plane's losing-focus key callback never reaches us (XPPython3 drops
+                # it: X-Plane passes the receiving window's ID, not ours -- display.cpp genericWindowKey), so
+                # notice it here. End the edit and leave the keyboard where it went, until a click in the
+                # window; otherwise the still-active text field would take focus straight back below.
+                _focusLog(self, f"focus taken by something else (want_text_input={io.want_text_input})")
+                self._endTextInput()
+            self._hadFocus = hasFocus
+            if not io.want_text_input:
+                self._keyboardReleased = False
+            if io.want_text_input and not hasFocus and self.isFrontmost() and not self._keyboardReleased:
+                _focusLog(self, "taking focus (text field active)")
                 self.requestInputFocus(True)
             elif not io.want_text_input and hasFocus:
+                _focusLog(self, "giving focus back (no text field active)")
                 self.requestInputFocus(False)
+                self._hadFocus = False          # ours to give: not "taken by something else" next frame
                 # reset keys otherwise we'll think any keys used to defocus the
                 # keyboard are still down!
                 adapter.release_all_keys(io)
@@ -212,7 +264,7 @@ class ImguiHost:
             io.delta_time = min(max(dt, 1.0e-4), 0.25)
 
             if self.theme is not None:     # a shared theme (themes.SharedTheme): before begin, so the
-                self.theme.follow()        # window background is already in the new colours
+                self.theme.follow()        # window background is already in the new colors
             adapter.begin_frame(width, height, self.scrollingAllowed)
             self.callUserDraw()
             drawData = adapter.end_frame()
@@ -236,9 +288,24 @@ class ImguiHost:
 
     # ---- input ---------------------------------------------------------------
 
+    def _endTextInput(self: Self) -> None:
+        # Without this a text field stays active (clicks outside the window never reach ImGui), so
+        # io.want_text_input stays true and drawFrame() would take focus straight back.
+        self._keyboardReleased = True
+        if self.imgui_context is not None:
+            self.adapter.set_current_context(self.imgui_context)
+        try:
+            self.adapter.end_text_input()
+        except Exception:  # pylint: disable=broad-except
+            loge('xp_imgui: could not end text input')
+        self.adapter.release_all_keys(self.io)
+
     def handleKey(self: Self, inKey: int, inFlags: int, inVirtualKey: int, losingFocus: int) -> None:
         if losingFocus:
-            self.requestInputFocus(False)
+            _focusLog(self, "losingFocus callback")
+            # Focus has gone elsewhere (another window, or X-Plane). Don't call takeKeyboardFocus(0)
+            # here: that would take it from a window that has just received it.
+            self._endTextInput()
             return
         if self.imgui_context is not None:
             self.adapter.set_current_context(self.imgui_context)
@@ -286,6 +353,9 @@ class ImguiHost:
         if down:
             self.adapter.set_mouse_button(self.io, True)
             self._mouseDown = True
+            if self._keyboardReleased:
+                _focusLog(self, "click in the window: may take focus again")
+            self._keyboardReleased = False      # a click in the window: it may take focus again
             self._releasePending = False
         elif self._mouseDown:
             self._releasePending = True         # drop it after imgui has seen it
@@ -305,8 +375,11 @@ class ImguiHost:
             self.adapter.set_draw_cursor(self.io, False)
 
     def setCursorHandling(self: Self, enabled: bool) -> None:
-        """Switch ImGui-drawn cursors on or off at run time (the `cursors=` argument sets
-        the initial state). Turning them off hands the cursor back to X-Plane."""
+        """ImGui-drawn cursors: on (the default, as in FlyWithLua), X-Plane's cursor is hidden over the
+        window and ImGui draws its own, in the shape each widget asks for (I-beam over text input,
+        hand over links and tooltip targets, resize arrows...); off, X-Plane's usual arrow, and those
+        requests are ignored. Windows only: an avionics device's cursor callback always returns
+        xp.CursorDefault, so X-Plane's cursor is shown over it whatever this is set to. Turning them off hands the cursor back to X-Plane."""
         self.useCursors = bool(enabled)
         if not self.useCursors and self.imgui_context is not None:
             self.adapter.set_current_context(self.imgui_context)
@@ -333,12 +406,26 @@ class ImguiHost:
         return self.drawAfter
 
     def setTheme(self: Self, theme: Optional[Any]) -> None:
-        """Follow a shared theme (xp_imgui.imgee.themes.SharedTheme, xppython3 windows), or None to stop.
-        The theme is applied before a frame whenever it has changed; the window keeps its
-        current colours when it stops following."""
+        """Change the window's theme: a THEME_NAMES index, a themes.SharedTheme, or None to stop (see
+        __init__). Applied before the next frame; with None the window keeps its current colors."""
+        new = self._asTheme(theme)
         if self.theme is not None and self.imgui_context is not None:
             self.theme.forget(self.imgui_context)
-        self.theme = theme
+        self.theme = new
+
+    def _asTheme(self: Self, theme: Any) -> Optional[Any]:
+        """theme= / setTheme()'s argument as something with follow() and forget(): an index is wrapped
+        in a SharedTheme of the window's own."""
+        if theme is None or (hasattr(theme, "follow") and hasattr(theme, "forget")):
+            return theme
+        if isinstance(theme, bool) or not isinstance(theme, int):
+            raise TypeError(f"theme must be a THEME_NAMES index, a themes.SharedTheme or None, not {theme!r}")
+        if self.bindingName != BUNDLE:
+            raise ValueError("a theme index needs binding='bundle' (the themes are ImGee's)")
+        from imgee import themes           # (only now, for a window that uses them)
+        if not 0 <= theme < len(themes.THEME_NAMES):
+            raise ValueError(f"theme index {theme} is not in 0..{len(themes.THEME_NAMES) - 1} (themes.THEME_NAMES)")
+        return themes.SharedTheme(theme)
 
     def getTheme(self: Self) -> Optional[Any]:
         return self.theme
@@ -382,6 +469,6 @@ class ImguiHost:
             # Only if that module was ever imported, so no binding is imported for this.
             if self.theme is not None:                       # a shared theme's note of this window
                 self.theme.forget(self.imgui_context)
-            # (xp_imgui.imgee -- ImGee's C++ -- forgets its own per-window state: images, font roles)
+            # (imgee -- ImGee's C++ -- forgets its own per-window state: images, font roles)
             self.adapter.destroy_context(self.imgui_context)
             self.imgui_context = None

@@ -267,14 +267,14 @@ Use any of these device IDs with :py:func:`registerAvionicsCallbacksEx` or :py:f
     Note that your callback is called even if the device is not "powered on".
    
     >>> from OpenGL import GL
-    >>> def MyDraw(deviceID, isBefore, refCon):
+    >>> def myDraw(deviceID, isBefore, refCon):
     ...     xp.setGraphicsState(0, 1)
     ...     xp.drawString([1, 0, 0], 10, 10,
     ...                   f"Viewport size is {GL.glGetIntegerv(GL.GL_VIEWPORT)}",
     ...                   None, xp.Font_Basic)
     ...     return 1
     ...
-    >>> avionicsID = xp.registerAvionicsCallbacksEx(xp.Device_G1000_PFD_1, after=MyDraw)
+    >>> avionicsID = xp.registerAvionicsCallbacksEx(xp.Device_G1000_PFD_1, after=myDraw)
    
      .. image:: /images/avionics_draw_g1000.png
    
@@ -602,13 +602,13 @@ folder. Copy it into ``Resources/PythonPlugins/`` and restart X-Plane.
      
        >>> from OpenGL import GL
        >>> from XPPython3 import xpgl
-       >>> def MyScreenDraw(refCon):
+       >>> def myScreenDraw(refCon):
        ...    xpgl.clear()
        ...    xp.setGraphicsState(depthWriting=1, alphaBlending=1)
        ...    xpgl.drawTriangle(0, 0, refCon['s_width'], refCon['s_height'], refCon['s_width'], 0, color=xpgl.Colors['green'])
        ...
        >>> deviceSize = {'s_width': 100, 's_height': 200, 'b_width': 140, 'b_height': 250}
-       >>> avionicsID = xp.createAvionicsEx(screenDraw=MyScreenDraw, refCon=deviceSize)
+       >>> avionicsID = xp.createAvionicsEx(screenDraw=myScreenDraw, refCon=deviceSize)
        >>> xp.setAvionicsPopupVisible(avionicsID)
        
     Note also, the screen is drawn *over* the bezel *when it is popped up / popped out*, and blends with whatever the background is.
@@ -646,18 +646,18 @@ folder. Copy it into ``Resources/PythonPlugins/`` and restart X-Plane.
     a black rectangle in the position (... at the offset) of the screen.
 
     Unlike :py:func:`screenDraw`, you do not need to include calls to glClear().
-    In the following example, we use ``MyScreenDraw`` as defined with :func:`screenDraw`,
-    and add ``MyBezelDraw``. For illustration purposes, we *also* draw using a non-black
+    In the following example, we use ``myScreenDraw`` as defined with :func:`screenDraw`,
+    and add ``myBezelDraw``. For illustration purposes, we *also* draw using a non-black
     color behind the screen area, so you can see the blending of screen + bezel.
     
        >>> from OpenGL import GL
        >>> from XPPython3 import xpgl
-       >>> def MyBezelDraw(r, g, b, refCon):
+       >>> def myBezelDraw(r, g, b, refCon):
        ...    xpgl.drawPolygon([(0, 0), (0, refCon['b_height']), (refCon['b_width'], refCon['b_height']), (refCon['b_width'], 0)], thickness=3, isFilled=True, color=xpgl.Colors['black'])
        ...    xpgl.drawTriangle(0, 0, 0, refCon['b_height'], refCon['b_width'], 0, color=xpgl.Colors['orange'])
        ...
        >>> deviceSize = {'s_width': 100, 's_height': 200, 'b_width': 140, 'b_height': 250}
-       >>> avionicsID = xp.createAvionicsEx(screenDraw=MyScreenDraw, bezelDraw=MyBezelDraw, refCon=deviceSize)
+       >>> avionicsID = xp.createAvionicsEx(screenDraw=MyScreenDraw, bezelDraw=myBezelDraw, refCon=deviceSize)
        >>> xp.setAvionicsPopupVisible(avionicsID)
 
     .. image:: /images/greentriangle-orangebezel.png

@@ -182,7 +182,7 @@ OpenGL Functions
 
  >>> from XPPython3 import xpgl
  >>> from OpenGL import GL
- >>> def MyScreenDraw(refCon):
+ >>> def myScreenDraw(refCon):
  ...    xpgl.clear()
  ...    xp.bindTexture2d(xp.getTexture(xp.Tex_Radar_Pilot), 0)
  ...    xp.setGraphicsState(numberTexUnits=1)
@@ -195,7 +195,7 @@ OpenGL Functions
  ...    xp.setGraphicsState(numberTexUnits=0)
  ...    GL.glFlush()
  ...
- >>> def MyBezelDraw(_r, _g, _b, refCon):
+ >>> def myBezelDraw(_r, _g, _b, refCon):
  ...    xp.setGraphicsState(depthWriting=1, alphaBlending=1)
  ...    xpgl.drawPolygon([(0, 0),
  ...                      (0, refCon['height']),
@@ -205,7 +205,7 @@ OpenGL Functions
  ...
  >>> info = {'width': 200, 'height': 200}
  >>> avionicsID = xp.createAvionicsEx(
- ...     screenDraw=MyScreenDraw, bezelDraw=MyBezelDraw,
+ ...     screenDraw=myScreenDraw, bezelDraw=myBezelDraw,
  ...     screenWidth=info['width'], screenHeight=info['height'],
  ...     bezelWidth=info['width'], bezelHeight=info['height'],
  ...     screenOffsetX=0, screenOffsetY=0,
@@ -305,11 +305,11 @@ be called within a draw callback: they *will not* work otherwise.
  screen but making text easy to read.  This is the same graphics primitive
  used by X-Plane to show text files and ATC info.
 
- >>> def MyDraw(phase, after, refCon):
+ >>> def myDraw(phase, after, refCon):
  ...     width, height = xp.getScreenSize()
  ...     xp.drawTranslucentDarkBox(100, height - 100, 300, height - 200)
  ...
- >>> xp.registerDrawCallback(MyDraw)
+ >>> xp.registerDrawCallback(myDraw)
 
  .. image:: /images/translucentDarkBox.png
  
@@ -336,10 +336,10 @@ be called within a draw callback: they *will not* work otherwise.
 
  Usable only in OpenGL contexts: cannot be used with :doc:`panelgraphics` (``WindowContentTypePanelGraphics``).
 
- >>> def MyDraw(phase, after, refCon):
+ >>> def myDraw(phase, after, refCon):
  ...     xp.drawString((0, 1.0, 0), 10, 10, "Lower left")
  ...
- >>> xp.registerDrawCallback(MyDraw)
+ >>> xp.registerDrawCallback(myDraw)
 
  .. image:: /images/drawString.png
 
@@ -390,10 +390,10 @@ be called within a draw callback: they *will not* work otherwise.
     +---------+----------+------+--------+---------+----------+
 
 
- >>> def MyDraw(phase, after, refCon):
+ >>> def myDraw(phase, after, refCon):
  ...     xp.drawNumber((1, .25, .75), 10, 10, 15.65, decimals=1)
  ...
- >>> xp.registerDrawCallback(MyDraw)
+ >>> xp.registerDrawCallback(myDraw)
 
  .. image:: /images/drawNumber.png
             

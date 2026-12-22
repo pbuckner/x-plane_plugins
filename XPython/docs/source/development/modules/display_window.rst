@@ -357,12 +357,12 @@ the window, or using the tuple.
   drawing your window over a background, you can make a transparent window
   easily by simply not filling in your entire window's bounds.              
  
-  >>> def MyDraw(windowID, refCon):
+  >>> def myDraw(windowID, refCon):
   ...     (left, top, right, bottom) = xp.getWindowGeometry(windowID)
   ...     xp.drawString([1, 0, 0], left + 10, top - 10, refCon, None, xp.Font_Basic)
   ...
   >>> phrase = "Hello"
-  >>> windowID = xp.createWindowEx(visible=1, draw=MyDraw, refCon=phrase)
+  >>> windowID = xp.createWindowEx(visible=1, draw=myDraw, refCon=phrase)
   >>>
   >>> xp.destroyWindow(windowID)
   
@@ -397,17 +397,17 @@ the window, or using the tuple.
   the mouse up message.  All of these messages will be directed to the same
   window.
   
-  >>> def MyDraw(windowID, refCon):
+  >>> def myDraw(windowID, refCon):
   ...     if refCon:
   ...        (left, top, right, bottom) = xp.getWindowGeometry(windowID)
   ...        xp.drawString([1, 0, 0], left + 10, top - 10, refCon, None, xp.Font_Basic)
   ...
-  >>> def MyClick(windowID, x, y, mouseStatus, refCon):
+  >>> def myClick(windowID, x, y, mouseStatus, refCon):
   ...     status = "Down" if mouseStatus == xp.MouseDown else "Up" if mouseStatus == xp.MouseUp else "Drag"
   ...     xp.setWindowRefCon(windowID, f"({x}, {y}): {status}")
   ...     return 1  # Remember to return a value!!
   ...
-  >>> windowID = xp.createWindowEx(visible=1, click=MyClick, draw=MyDraw)
+  >>> windowID = xp.createWindowEx(visible=1, click=myClick, draw=myDraw)
   >>>
   >>> xp.destroyWindow(windowID)
   
@@ -451,12 +451,12 @@ the window, or using the tuple.
   away from your window.  If losingFocus is 1, you are losing the keyboard
   focus, otherwise a key was pressed and *key* contains its character.
   
-  >>> def MyDraw(windowID, refCon):
+  >>> def myDraw(windowID, refCon):
   ...     if refCon:
   ...        (left, top, right, bottom) = xp.getWindowGeometry(windowID)
   ...        xp.drawString([1, 0, 0], left + 10, top - 10, refCon, None, xp.Font_Basic)
   ...
-  >>> def MyKey(windowID, key, flags, vKey, refCon, losingFocus):
+  >>> def myKey(windowID, key, flags, vKey, refCon, losingFocus):
   ...     if losingFocus:
   ...         status = "Lost Focus"
   ...     elif flags & xp.DownFlag:
@@ -476,7 +476,7 @@ the window, or using the tuple.
   ...     xp.setWindowRefCon(windowID, status)
   ...     return 1  # Remember to return a value!!
   ...
-  >>> windowID = xp.createWindowEx(visible=1, key=MyKey, draw=MyDraw)
+  >>> windowID = xp.createWindowEx(visible=1, key=myKey, draw=myDraw)
   >>> xp.takeKeyboardFocus(windowID)  # (because the debugger has focus right now)
   >>>
   >>> xp.destroyWindow(windowID)
@@ -512,7 +512,7 @@ the window, or using the tuple.
             by the SDK.  Instead return one of :data:`CursorHidden` to hide the cursor or
             :data:`CursorArrow`/:data:`CursorCustom` to show the cursor.
   
-  >>> def MyCursor(windowID, x, y, refCon):
+  >>> def myCursor(windowID, x, y, refCon):
   ...     (left, top, right, bottom) = xp.getWindowGeometry(windowID)
   ...     # Arrow, if on the left half of window, Hide if on the right
   ...     if x > left and x < (right + left) / 2:
@@ -520,7 +520,7 @@ the window, or using the tuple.
   ...     else:
   ...          return xp.CursorHidden
   ...
-  >>> windowID = xp.createWindowEx(visible=1, cursor=MyCursor)
+  >>> windowID = xp.createWindowEx(visible=1, cursor=myCursor)
   >>>
   >>> xp.destroyWindow(windowID)
 
@@ -675,11 +675,11 @@ within bounds in :doc:`/development/window_position`.
  global desktop may not match the operating system’s global desktop, and one X-Plane
  boxel may be larger than one pixel due to 150% or 200% scaling).
  
- >>> def MyBounds(index, left, top, right, bottom, refCon):
+ >>> def myBounds(index, left, top, right, bottom, refCon):
  ...     refCon[index] = (left, top, right, bottom)
  ...
  >>> data = {}
- >>> xp.getAllMonitorBoundsGlobal(MyBounds, data)
+ >>> xp.getAllMonitorBoundsGlobal(myBounds, data)
  >>> data
  {0: (0, 1440, 2560, 0), 2: (-1280, 1368, 0 344)}
 
@@ -708,11 +708,11 @@ within bounds in :doc:`/development/window_position`.
  global desktop may not match the operating system’s global desktop, and one X-Plane
  boxel may be larger than one pixel).
 
- >>> def MyBoundsOS(index, left, top, right, bottom, refCon):
+ >>> def myBoundsOS(index, left, top, right, bottom, refCon):
  ...     refCon[index] = (left, top, right, bottom)
  ...
  >>> data = {}
- >>> xp.getAllMonitorBoundsOS(MyBoundsOS, data)
+ >>> xp.getAllMonitorBoundsOS(myBoundsOS, data)
  >>> data
  {0: (0, 1440, 2560, 0), 1: (2560, 1840, 3760, -80), 2: (-1280, 1368, 0, 344)}
 

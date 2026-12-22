@@ -116,7 +116,7 @@ Functions
        ...     position.extend(currentPosition)
        ...     position[4] = currentPosition[4] + 0.5  # i.e., 'heading'.. spin camera .5 degrees @ frame
        ...
-       ...     if position[4] > 270.0:
+       ...     if int(position[4]) % 270 == 0:
        ...         xp.dontControlCamera()  # and stop spin and release camera once we're facing West
        ...         return 0
        ...     return 1

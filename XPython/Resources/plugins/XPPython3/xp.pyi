@@ -2437,7 +2437,7 @@ def saveFMSFlightPlan(device: Optional[int] = 0) -> str:
     ...
 
 
-def makeColor(red: float, green: float, blue: float, alpha: float) -> int:
+def makeColor(red: float = 1.0, green: float = 1.0, blue: float = 1.0, alpha: float = 1.0) -> int:
     """
         Pack four float color components (each 0.0-1.0, clamped) into a single
         packed color value (ABGR) for use with the panel graphics routines.

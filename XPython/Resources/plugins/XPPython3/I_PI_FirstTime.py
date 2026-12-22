@@ -1,10 +1,24 @@
 from typing import Self, Any, Optional, List
 import shutil
 import os
+from pip._vendor.packaging import tags
 from XPPython3 import xp
 from XPPython3.utils import samples, xp_pip
 from XPPython3.scriptupdate import Version, VersionUnknownException
 from XPPython3.xp_typing import XPLMFlightLoopID
+
+
+# ImGui and ImGee, for xp_imgui windows: the imgee package, which requires the one imgui-bundle release it is built
+# for (pip installs both). An exact version: test a new one in X-Plane before requiring it here.
+IMGEE = 'imgee==1.7.1.2'
+# The platforms imgee (and imgui-bundle) have ready-made wheels for. Elsewhere (an Intel Mac, X-Plane under Rosetta,
+# macOS before 14, an old Linux) there is nothing to install -- and a failure would stop the other packages too:
+# they are all installed by one pip command.
+IMGEE_WHEELS = {'cp312-cp312-macosx_14_0_arm64', 'cp312-cp312-manylinux_2_28_x86_64', 'cp312-cp312-win_amd64'}
+
+
+def has_imgee_wheel() -> bool:
+    return any(str(tag) in IMGEE_WHEELS for tag in tags.sys_tags())
 
 
 class PythonInterface:
@@ -27,6 +41,10 @@ class PythonInterface:
 
         # Check (and update if necessary) required modules
         requirements = ['numpy>=1.26.4', 'freetype-py>=2.4.0', 'pillow>=10.3.0', 'charset-normalizer>=3.4.1', 'cryptography>=46.0.3']
+        if has_imgee_wheel():
+            requirements.append(IMGEE)
+        else:
+            xp.log(f"{IMGEE} is not available for this platform: not installed (no xp_imgui windows)")
         xp_pip.load_requirements(requirements, force=False)
 
         if self.current_version > touch_version:

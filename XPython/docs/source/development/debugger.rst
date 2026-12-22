@@ -117,10 +117,10 @@ Some useful things to do:
     
 * **Create Callback**: 
 
-    >>> def MyCallback(menuID, refCon):
+    >>> def myCallback(menuID, refCon):
     ...    xp.log("in callback")
     ...
-    >>> xp.createMenu('New Menu', handler=MyCallback)
+    >>> xp.createMenu('New Menu', handler=myCallback)
     <capsule object "XPLMMenuIDRef" at 0x75334211d>
 
 * **Debug your Plugin**: Note that you'll need access to *your* plugin from the interpreter.

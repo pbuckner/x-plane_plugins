@@ -1,6 +1,10 @@
 XPPython3 Version 4
 ===================
 
+   *XPPython3 is provided free without warranty with a permissive*
+   `MIT license <https://github.com/pbuckner/x-plane_plugins/LICENSE.txt>`_
+   *subject to additional* :doc:`THIRD-PARTY-LICENSES`.
+
 XPPython3 [#why]_ is a plugin for Laminar Research `X-Plane <https://www.x-plane.com>`_. It supports writing
 of additional plugins using python3. This is a replacement for Sandy Barbour's excellent
 `PythonInterface <http://www.xpluginsdk.org/python_interface.htm>`_ plugin, which supported only python2.
@@ -30,13 +34,11 @@ See :doc:`development/index` to write your own python plugins.
 :doc:`changelog` lists current and previous versions.
   
 
-
-
 |
 |
 |
 
-Next:
+Next: :doc:`usage/installation_plugin`
 
 .. toctree::
    :hidden:
@@ -52,12 +54,6 @@ Next:
    development/samples
    development/udp/index
    changelog
-
-
-..   
-   How to Install <usage/installation_plugin>
-   How to Develop <development/index>
-
 
 
 ----

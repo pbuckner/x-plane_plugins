@@ -1,27 +1,55 @@
 Using ImGui
 ===========
 
-XPPython3 supports **ImGui** ("Immediate Mode GUI"), the `Dear IMGUI <https://github.com/ocornut/imgui>`_ library,
-which is wrapped by the `pyimgui module <https://pyimgui.readthedocs.io/en/latest/guide/first-steps.html>`_ [#F1]_.
+XPPython3 supports **ImGui** ("Immediate Mode GUI"), the `Dear IMGUI <https://github.com/ocornut/imgui>`_ library.
 
-If you're not familiar with **ImGui**, read about the C++ library, and the python module using the links above.
+For python, we must "wrap" the C/C++ library with bindings to make it available to python code. XPPython3
+supports two different versions
 
-.. note:: Earlier versions of XPPython3  provided a developer version of python imgui wrapper
+* Old: the 'pyimgui' version is provided by a third party and accessible as::
+
+    import imgui                         # the 'pyimgui' version
+
+* New: the 'imgui-bundle' version, which XPPython3 installs for you (the ``imgui-bundle`` package), accessible as::
+
+    from imgui_bundle import imgui       # the 'bundle' version
+
+Yes, they're both named ``imgui``. You need to make sure you import the correct one. 
+
+The two versions are superficially similar [#Example]_, but the older 'pyimgui' version has largely
+stopped development with v1.82 ImGui source, and is not getting any improvements.
+The 'bundle' version is actively maintained by the `imgui_bundle repository
+<https://github.com/pthom/imgui_bundle>`_ and kept up-to-date with respect to the main source repository.
+
+  It is our intent to deprecate use of the 'pyimgui' module in favor of the actively updated 'bundle'
+  version, likely when X-Plane moves past v12. For this reason, *all* code examples will
+  use the new 'bundle' version.
+
+The new version tracks ImGui v1.93 and is documented `online <https://imgui-bundle.pages.dev/doc/api/imgui/>`_.
+XPPython3 installs it into its Python the first time it runs, together with the ``imgee`` package
+(``import imgee``), which adds ImGee's widgets: see :mod:`imgee`. Both are available for Windows x64, Linux x64,
+and macOS 14 or later on Apple Silicon. The whole imgui-bundle is installed, so its other libraries (ImPlot ...)
+can be used in your windows too.
+
+If you're not familiar with **ImGui**, read about the C++ library, and discover the resource provided by
+`ImGui Playground <https://imgui-bundle.pages.dev/playground/>`_ and
+the interactive manual at `ImGui Explorer <https://pthom.github.io/imgui_explorer/?lib=imgui&lang=python>`_.
+
+.. note:: Earlier versions of XPPython3 provided a developer version of python imgui wrapper
           as part of standard XPPython3 installation in XPPython3/imgui folder. This is no longer
-          required, now that pyimgui version 2.0.0 has been made generally available, we've included
-          that version with the (included) version of python. If your plugin had previously
+          supported. If your plugin had previously
           imported this library from XPPython3 packages, you need to change::
 
             from XPPython3 import imgui
 
           change to::
 
-            import imgui
+            from imgui_bundle import imgui
 
 
 Test Plugin
 -----------
-We include a sample plugin which uses imgui: ``PI_imgui.py``, which can be found under ``PythonPlugins/samples/``. (:doc:`samples`)
+We include a sample plugin which uses imgui: ``PI_imgui.py``, which can be found under ``PythonPlugins/samples/``. (:doc:`samples`) The sample is written to support either version of imgui: see comment at top of that file.
 
 .. code-block:: none
 
@@ -52,11 +80,11 @@ ImGui related pages:
 
    imgui_plugin
    imgui_avionics
-   imgui_coding
+   imgui_types
    imgui_advanced
+   
 
 ----
 
-.. [#F1] You'll need at least version 2.0.0 of pyimgui. Earlier versions of the python module had errors making them
-         incompatible with X-Plane.
-
+.. [#Example] For example, pyimgui has ``imgui.text_colored(text, r, g, b, a)``, |BR|
+         imgui-bundle is written as ``imgui.text_colored(col, fmt)``.

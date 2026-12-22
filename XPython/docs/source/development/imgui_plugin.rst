@@ -70,7 +70,7 @@ Imports
 .......
 To use imgui, you'll need to add two imports::
 
-   import imgui
+   from imgui_bundle import imgui
    from XPPython3 import xp_imgui
 
 The first import provides ImGui drawing routines.
@@ -81,18 +81,28 @@ able to draw.
 Simple Example
 --------------
 
-You can copy & paste this directly into the :doc:`/development/debugger`:
+You can copy & paste this directly into the :doc:`/development/devel_console`:
 
 >>> from XPPython3 import xp_imgui
->>> import imgui
+>>> from imgui_bundle import imgui
 >>> def drawWindow(windowID, refCon):
 ...     imgui.button(refCon)
 ...
->>> window = xp_imgui.Window(draw=drawWindow, refCon="Click Me!", contentType=xp.WindowContentTypePanelGraphics)
->>> xp.setWindowIsVisible(window.windowID)
+>>> window = xp_imgui.Window(draw=drawWindow, binding='bundle',
+...                          refCon="Click Me!", contentType=xp.WindowContentTypePanelGraphics)
+...
+>>> window.setVisible()
 
 .. image:: /images/imgui_click.png
             
+Alternatively, paste the following in the :doc:`ImGui Canvas Editor </development/devel_canvas>`::
+
+  STATE.default(refCon="Click Me!")
+
+  def draw(windowID, refCon):
+      imgui.button(refCon)
+
+
 
 Longer Example (PI_imgui.py)
 ----------------------------

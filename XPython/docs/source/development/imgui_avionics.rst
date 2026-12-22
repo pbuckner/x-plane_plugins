@@ -28,21 +28,37 @@ for a window --- only the creation call and the callback's first parameter
 differ::
 
    from XPPython3 import xp_imgui
-   import imgui
+   from imgui_bundle import imgui
 
    def drawScreen(avionicsID, refCon):
-       imgui.text("Hello from a device screen")
+       imgui.text(f"Hello from a device screen! {refCon['presses']}")
        if imgui.button("Press Me"):
            refCon['presses'] += 1
 
    device = xp_imgui.AvionicsDevice(screenWidth=400, screenHeight=300,
-                                    draw=drawScreen, refCon={'presses': 0},
+                                    screenDraw=drawScreen, refCon={'presses': 0},
                                     deviceID='myplugin.pfd')
    device.popup(True)        # show the 2-D pop-up
 
 When you're finished, ``device.delete()`` tears down the ImGui context, the
 renderer and the device itself --- use it *instead of*
 :py:func:`xp.destroyAvionics`.
+
+Alternatively, to see what this looks like,
+paste the following in the :doc:`ImGui Canvas Editor </development/devel_canvas>`::
+
+  SCALE=True
+  WIDTH=400
+  HEIGHT=300
+  STATE.default(refCon={'presses': 0})
+
+  def draw(windowID, refCon):
+      imgui.text(f"Hello from a device screen! {refCon['presses']}")
+      if imgui.button("Press Me"):
+          refCon['presses'] +=1
+
+Note that, for ImGui Canvas, we set ``SCALE=True`` because Avionics Windows maintain
+aspect ratio and scale their content when resized.
 
 Where your ImGui appears
 ........................
@@ -106,4 +122,4 @@ entry --- anything the user interacts with. Use :py:func:`xp.drawCalls` when you
 are drawing a fixed image and would rather not carry an ImGui context, or when
 you want to retain the result with :doc:`modules/panelgraphics_retained`.
 
-Next, :doc:`imgui_coding`
+Next, :doc:`imgui_advanced`

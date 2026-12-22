@@ -1,8 +1,16 @@
 ImGui Advanced
 --------------
 
-All of the xp / imgui interface is implemented in python code in the provided ``XPPython3/xp_imgui`` module. If
+All of the xp / imgui interface is implemented in python code in the provided :mod:`xp_imgui` module. If
 you're curious how this works, check out files under XPPython3.
+
+|
+|
+
+... and if you're not curious how this works, skip this page and just use the :class:`xp_imgui.Window` class.
+
+|
+|
 
 The module is split into *hosts* --- which decide where the ImGui frame is
 displayed --- and *renderers* --- which decide how it is drawn:
@@ -38,12 +46,6 @@ window's top-left corner (``(0, height)`` on an avionics screen), and scales Y b
 The modelview / projection / boxel / native conversion chain the OpenGL path needs is
 therefore not used at all. It also touches no OpenGL, so a panel-graphics ImGui
 window does not need PyOpenGL.
-
- * **xp_imgui/profiling.py**: opt-in per-frame timing shared by both renderers,
-   off by default. Set ``PROFILE = True`` at the top of either renderer to
-   enable it for that path. It measures CPU time spent in the renderer only ---
-   it says nothing about GPU cost, so a path that submits quickly may still be
-   the slower one on the card.
 
 `You should not have to modify any of these files!` They are provided by XPPython3 and
 are automatically updated each time XPPython3 is updated (and your changes will be lost).

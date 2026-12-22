@@ -70,4 +70,4 @@ support:
 
 * :doc:`modules/xpgl_mask`: Alter the drawing by showing or hiding part of it using a mask
 
-
+With or without ``xpgl`` you can try most OpenGL code *inside* X-Plane using the :doc:`devel_canvas`, or *outside* X-Plane using :doc:`standalone`.

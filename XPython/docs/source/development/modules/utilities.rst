@@ -491,7 +491,7 @@ away if the plugin that created it is unloaded.
     Look up a command by *name*, and return its commandRef
     or None if the command does not exist.
 
-    >>> xp.findCommand('xppython3/about')
+    >>> xp.findCommand('XPPython3/about')
     <capsule object "XPLMCommandRef" at 0x7fab99874536>
 
     `Official SDK <https://developer.x-plane.com/sdk/XPLMUtilities/#XPLMFindCommand>`__ :index:`XPLMFindCommand`
@@ -508,7 +508,7 @@ away if the plugin that created it is unloaded.
     (Some commands act as 'toggles', whereby repeated invocations of :py:func:`commandBegin`
     enable / disable the action. For these types of commands using :py:func:`commandOnce` is preferred.)
 
-    >>> commandRef = xp.findCommand('xppython3/about')
+    >>> commandRef = xp.findCommand('XPPython3/about')
     >>> xp.commandBegin(commandRef)
 
     `Official SDK <https://developer.x-plane.com/sdk/XPLMUtilities/#XPLMCommandBegin>`__ :index:`XPLMCommandBegin`
@@ -537,7 +537,7 @@ away if the plugin that created it is unloaded.
     You can use this as a replacement for the deprecated
     ``XPLMCommandKeyStroke``.
 
-    >>> xp.commandOnce(xp.findCommand('xppython3/about'))
+    >>> xp.commandOnce(xp.findCommand('XPPython3/about'))
 
     `Official SDK <https://developer.x-plane.com/sdk/XPLMUtilities/#XPLMCommandOnce>`__ :index:`XPLMCommandOnce`
 

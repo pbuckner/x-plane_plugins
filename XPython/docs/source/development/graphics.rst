@@ -101,31 +101,33 @@ Python also provides:
 
 As an over-simplification:
 
-* If you just want to display a string, use **Basic SDK**.
+* If you just want to display a string, use :func:`Basic SDK <xp.drawString>`.
 
-* If you want to display an object in 3D space, use **Instance Drawing**.
+* If you want to display an object in 3D space, use :doc:`Instance Drawing </development/modules/instance>`.
 
 * If you want do draw images in 2D space (circles, load PNG files, better text handling)
-  use **PanelGraphics** unless you need to support pre-12.4.4, in
-  which case you have to go with **OpenGL**. Draw this within a Display Window.
+  use :doc:`PanelGraphics </development/modules/panelgraphics>` unless you need to support pre-12.4.4, in
+  which case you have to go with :doc:`OpenGL <opengl>`. Draw this within a :func:`Display Window <xp.createWindowEx>`.
 
   If it's an avionics panel and would benefit from interaction with electrical bus power
-  and ambient lighting, draw with an Avionics Device Window.
+  and ambient lighting, draw with an :func:`Avionics Device Window <xp.createAvionicsEx>`.
 
-* If you have lots of pages to display or need to reference the internet use **Browser**.
+* If you have lots of pages to display or need to reference the internet use :doc:`Browser <modules/display_window_browser>`.
 
 * If you need widgets to interact with the user:
 
-  * Use Dear ImGui with **PanelGraphics** within a Display Window unless you need to support
-    pre-12.4.4, in which case use Dear ImGui with **OpenGL**.
-    Alternatively you could use **Browser** with HTML/JavaScript widgets (12.4.4.+).
+  * Use Dear :doc:`ImGui <imgui>` with :doc:`PanelGraphics </development/modules/panelgraphics>` within a
+    :func:`Display Window <xp.createWindowEx>` unless you need to support
+    pre-12.4.4, in which case use Dear :doc:`ImGui <imgui>` with :doc:`OpenGL <opengl>`.
+    Alternatively you could use :doc:`Browser <modules/display_window_browser>`
+    with HTML/JavaScript widgets (12.4.4.+).
 
-  * Use **X-Plane SDK Widgets** for simpler interactions and support since X-Plane 11.
+  * Use :doc:`X-Plane SDK Widgets <modules/widgets>` for simpler interactions and support since X-Plane 11.
 
 For details on non-SDK drawing, see:
 
 .. toctree::
    :maxdepth: 1
 
-   opengl
    imgui
+   opengl

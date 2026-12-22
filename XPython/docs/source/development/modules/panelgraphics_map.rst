@@ -25,15 +25,15 @@ through the ``dataOverrides`` fields.
 
 In its simplest form, you can create a map with a few lines of code:
 
->>> def myScreen(refCon):
+>>> def myScreenDraw(refCon):
 ...     xp.mapDisplayDrawIn(refCon, xp.Map_Topo, 0, 200, 300, 0)
 ...
->>> def myBezel(r, g, b, refCon):
+>>> def myBezelDraw(r, g, b, refCon):
 ...     xp.polygon(xp.makeColor(0, 0, 0, 1), [(0, 0), (0, 200), (300, 200), (300, 0)])
 ...
 >>> mapRef = xp.createMapDisplay()
 >>> avionicsID = xp.createAvionicsEx(300, 200, 300, 200, 0, 0,
-...                 screenDraw=myScreen, bezelDraw=myBezel,
+...                 screenDraw=myScreenDraw, bezelDraw=myBezelDraw,
 ...                 contentType=xp.WindowContentTypePanelGraphics,
 ...                 refCon=mapRef)
 ...
@@ -194,7 +194,7 @@ Functions
     :data:`Map_EGPWS` layer; otherwise returns None. Must be called from an
     avionics drawing callback.
 
-    >>> def myScreen(refCon):
+    >>> def myScreenDraw(refCon):
     ...     xp.mapDisplayDrawIn(refCon, xp.Map_EGPWS, 0, 200, 300, 0)
     ...     terrainAlts = xp.mapDisplayGetTerrainAltitudes(refCon)
     ...     if terrainAlts is not None:
@@ -252,7 +252,7 @@ on top. Nothing needs to be cached between frames.
     
     >>> lat_df = xp.findDataRef('sim/flightmodel/position/latitude')
     >>> lon_df = xp.findDataRef('sim/flightmodel/position/longitude')
-    >>> def myScreen(refCon):
+    >>> def myScreenDraw(refCon):
     ...     lat = xp.getDataf(lat_df)
     ...     lon = xp.getDataf(lon_df)
     ...     location = xp.mapDisplayProject(refCon, xp.Map_Topo, 0, 200, 300, 0, lat, lon)

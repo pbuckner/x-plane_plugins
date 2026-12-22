@@ -30,15 +30,15 @@ stepping through the ``dataOverrides`` fields.
 
 In its simplest form, you can create SVT with a few lines of code:
 
->>> def myScreen(refCon):
+>>> def myScreenDraw(refCon):
 ...     xp.svtDisplayDrawIn(refCon, xp.SVT_All, 0, 200, 300, 0)
 ...
->>> def myBezel(r, g, b, refCon):
+>>> def myBezelDraw(r, g, b, refCon):
 ...     xp.polygon(xp.makeColor(0, 0, 0, 1), [(0, 0), (0, 200), (300, 200), (300, 0)])
 ...
 >>> svtRef = xp.createSVTDisplay()
 >>> avionicsID = xp.createAvionicsEx(300, 200, 300, 200, 0, 0,
-...                 screenDraw=myScreen, bezelDraw=myBezel,
+...                 screenDraw=myScreenDraw, bezelDraw=myBezelDraw,
 ...                 contentType=xp.WindowContentTypePanelGraphics,
 ...                 refCon=svtRef)
 ...

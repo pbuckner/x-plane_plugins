@@ -4,38 +4,59 @@ Tools
 More than just an API, XPPython3 includes tools to make it easier to write and debug X-Plane
 plugins:
 
-**Mini Debugger**
------------------
+**Console**
+-----------
 
-See :doc:`debugger`.
+See :doc:`devel_console`.
 
-The ``PI_MiniPython.py`` plugin, available under ``PythonPlugins/samples/``, allows you to
-type in python expressions in a running application and see the results: You'll need to move it
-from ``samples`` up into the ``PythonPlugins`` directory in order for it to load.
+Built into XPPython3 (since v4.8.1) is a python shell running in a **Console** window.
 
-.. image:: /images/MiniPython.gif
-  :width: 50%
+.. image:: /images/devel_console.gif
+  :width: 400px
+  :align: center
 
-Most of the XPPython3 API can be directly cut-and-pasted into the Mini Debugger. For example,
+Most of the XPPython3 API can be directly cut-and-pasted into the Console. For example,
 :py:func:`xp.registerDrawCallback` documentation includes the following code::
 
-  >>> def MyDraw(phase, after, refCon):
+  >>> def myDraw(phase, after, refCon):
   ...    xp.setGraphicsState(numberTexUnits=1)
   ...    xp.drawString([.9, 0, 0], 110, 175, "Hello there")
   ...
-  >>> xp.registerDrawCallback(MyDraw)
+  >>> xp.registerDrawCallback(myDraw)
   1
 
 Click on the ``>>>`` in the upper right corner of the code box to get remove the displayed
 prompts::
 
-  def MyDraw(phase, after, refCon):
+  def myDraw(phase, after, refCon):
      xp.setGraphicsState(numberTexUnits=1)
      xp.drawString([.9, 0, 0], 110, 175, "Hello there")
 
-  xp.registerDrawCallback(MyDraw)
+  xp.registerDrawCallback(myDraw)
 
 Copy the above code and then paste it directly at the prompt in the textbox, and you'll see the results!
+
+**Canvas Editors**
+------------------
+
+See :doc:`devel_canvas`.
+
+Added to XPPython3 (v4.8.1) is a set of **Canvas Editors** allowing
+you to quickly test code OpenGL, PanelGraphics and ImGUI windows.
+
+The **Canvas Editors** create *live* windows, whose draw() callbacks can be directly edited
+
+.. image:: /images/devel_canvas.gif
+  :width: 500px
+  :align: center
+          
+Canvas Editors can also be run, for the most part, outside of X-Plane using the ``standalone.py`` tool, for example::
+
+  $ Resources/XPPython3/tools/standalone.py imgui-canvas
+  $ Resources/XPPython3/tools/standalone.py panel-canvas
+  $ Resources/XPPython3/tools/standalone.py opengl-canvas
+
+See :doc:`standalone`
 
 **Plugin Performance**
 ----------------------
@@ -44,12 +65,6 @@ See :doc:`/usage/performance`.
 
 XPPython3 monitors the performance of individual python plugins and displays this information
 when you select the `XPPython3` -> `Performance` menu item.
-
-**XPGL Open GL Debugging Script**
----------------------------------
-
-Stand-alone OpenGL pygame python script that allows you to experiment with OpenGL and :py:mod:`xpgl` module
-drawing routines using a graphics context similar to  X-Plane. (See :doc:`/development/modules/xpgl_debugging`)
 
 **Debug Config Initialization**
 -------------------------------
@@ -89,6 +104,9 @@ backward compatible) will make new code easier to write.
 .. toctree::
    :hidden:
 
+   devel_console
+   devel_canvas
+   standalone
    debugger
    /usage/performance
    xppython3.ini

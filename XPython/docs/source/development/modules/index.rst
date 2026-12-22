@@ -70,6 +70,8 @@ Not sure which modules contain what you want? Here's an overview arranged by fea
     
   * **IMGUI** integration for newer-style buttons, etc. :doc:`xp_imgui`
     
+  * **IMGEE** extra widgets and features built on top of ImGui. :doc:`imgee`
+    
   * **Cursor** manipulation :doc:`cursor`
     
 * Querying and controlling the **weather** :doc:`weather`
@@ -322,6 +324,7 @@ to implement. These need to be explicitly imported (they are not included with `
    cursor
    xp
    xp_imgui
+   imgee
    xp_pip
    python
    timers

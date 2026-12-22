@@ -6,6 +6,30 @@ Known Bugs
 
   None. *Prove me wrong!*
 
+4.8.1
+-----
+
+:New Features:
+   * **Upgraded support for ImGui**. XPPython3 now installs ImGui v1.93 (the ``imgui-bundle`` package: ``from imgui_bundle import imgui``)
+     which is a huge improvement over older ``pyimgui`` module. Use it in :py:class:`xp_imgui.Window` with ``binding="bundle"``.
+     See :doc:`/development/imgui`
+
+   * **New Canvas Editors**. In-sim *and* standalone Canvas Editors allow easy "live" editing of graphics using OpenGL, PanelGraphics, and ImGui
+     windows. See :doc:`/development/devel_canvas`.
+
+   * **New Console Debugger**. In-sim :doc:`/development/devel_console` replaces older "Mini Python" debugger. Offers code highlighting,
+     code completion and type hinting.
+
+   * **Integration of ImGee extentions**. ImGee is an ImGui extension by Steve Goldberg (of A-Better-Camera fame). ImGee is available as C++ and is
+     integrated with FlyWithLua and now with XPPython3, as the ``imgee`` package (``import imgee``), which XPPython3 installs.
+     See :mod:`imgee` for examples.
+
+:Changes:
+   * :py:class:`xp_imgui.AvionicsDevice`: parameter ``draw`` is now ``screenDraw``, to match :py:func:`xp.createAvionicsEx`.
+     ``draw`` still works, but is deprecated.
+   * :py:class:`xp_imgui.AvionicsDevice`: new parameter *binding*, which defaults to ``'bundle'``. In v4.8.0, devices always
+     used ``pyimgui``: if your callback uses ``import imgui``, add ``binding='pyimgui'``.
+   
 4.8.0 (18-Nov-2026)
 -------------------
 

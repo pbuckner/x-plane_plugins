@@ -159,7 +159,7 @@ Putting together all the ideas, the following code creates an avionics device an
 a blue button within it. While mouse is press, the button changes to magenta (even as the
 mouse moves off of the button).
 
-    >>> def myScreen(refCon):
+    >>> def myScreenDraw(refCon):
     ...     ret = xp.accumulateTouchZone(xp.TouchZone_Identifier, left=10, top=30, right=50, bottom=10, command=None, identifier=42)
     ...     rect = [(10, 10), (50, 10), (50, 30), (10, 30)]
     ...     if ret:
@@ -167,11 +167,11 @@ mouse moves off of the button).
     ...     else:
     ...         xp.polygon(xp.makeColor(0, 0, 1, 1), rect)
     ...
-    >>> def myBezel(r, g, b, refCon):
+    >>> def myBezelDraw(r, g, b, refCon):
     ...     xp.polygon(xp.makeColor(0, 0, 0, 1), [(0, 0), (0, 200), (300, 200), (300, 0)])
     ...
     >>> avionicsID = xp.createAvionicsEx(300, 200, 300, 200, 0, 0,
-    ...                 screenDraw=myScreen, bezelDraw=myBezel,
+    ...                 screenDraw=myScreenDraw, bezelDraw=myBezelDraw,
     ...                 contentType=xp.WindowContentTypePanelGraphics)
     ...
     >>> def touchHandler(identifier, status, x, y, dx, dy, button, refCon):

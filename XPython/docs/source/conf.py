@@ -26,7 +26,7 @@ author = 'Peter Buckner'
 master_doc = 'index'
 
 # The full version, including alpha/beta/rc tags
-release = 'latest'
+release = 'beta'
 
 # -- general configuration ---------------------------------------------------
 
@@ -63,6 +63,7 @@ exclude_patterns: list[str] = []
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
 #
+
 html_js_files = [
     'js/versions.js'
 ]
@@ -88,6 +89,9 @@ html_title = f"{project} {html_theme_options['versionhash'][release]}"
 html_js_files = [
     'js/versions.js'
 ]
+html_css_files = [
+    'css/custom.css'
+]
 html_show_sourcelink = False
 
 # Add any paths that contain custom static files (such as style sheets) here,
@@ -102,3 +106,13 @@ add_module_names = False
 # comments_config = {
 #     "hypothesis": True
 # }
+
+from docutils import nodes
+
+def single_kbd_role(name, rawtext, text, lineno, inliner, options={}, content=[]):
+    node = nodes.literal(rawtext, text, classes=['kbd'])
+    node.tagname = 'kbd'
+    return [node], []
+
+def setup(app):
+    app.add_role('kbd', single_kbd_role, override=True)

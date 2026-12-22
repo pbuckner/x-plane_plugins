@@ -6,15 +6,15 @@ tooltip's height. long_md() doubles the first; the second is capped by ImGee at 
 """
 from typing import Optional
 
-from XPPython3.xp_imgui.imgee import tooltip
+from imgee import timed_tooltip
 
-_long: Optional[tooltip.Config] = None
+_long: Optional[timed_tooltip.TooltipConfig] = None
 
 
-def _long_config() -> tooltip.Config:
+def _long_config() -> timed_tooltip.TooltipConfig:
     global _long  # pylint: disable=global-statement
     if _long is None:
-        cfg = tooltip.get_config().copy()
+        cfg = timed_tooltip.get_config()      # (a copy)
         cfg.max_display_cycles = cfg.max_display_cycles * 2
         cfg.size_skew_multiplier = min(cfg.size_skew_multiplier * 2, 0.875)   # (ImGee's upper limit)
         _long = cfg
@@ -22,5 +22,5 @@ def _long_config() -> tooltip.Config:
 
 
 def long_md(markdown: str) -> bool:
-    """tooltip.text_md() for the last item, displayed about twice as long."""
-    return tooltip.text_md(markdown, _long_config())
+    """timed_tooltip.text_md() for the last item, displayed about twice as long."""
+    return timed_tooltip.text_md(markdown, _long_config())

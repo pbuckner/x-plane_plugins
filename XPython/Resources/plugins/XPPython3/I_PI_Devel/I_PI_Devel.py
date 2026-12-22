@@ -1,4 +1,4 @@
-"""I_PI_Devel -- XPPython3 development tools, in xp_imgui windows (XPPython3's own ImGui + ImGee):
+"""I_PI_Devel -- XPPython3 development tools, in xp_imgui windows (imgui-bundle's ImGui + imgee):
 
   * Console: a Python interpreter running inside X-Plane -- test code, and run commands to get or
     change the sim's current state (history, completion, signature hints, a multi-line editor,
@@ -11,10 +11,10 @@
     See devel/opengl_canvas.py.
 
 XPPython3 > Devel (a submenu of XPPython3's own menu) has a menu item for each, and each has a toggle command:
-    xppython3/devel/console        Console
-    xppython3/devel/imgui_canvas   ImGui Canvas (editor and display windows)
-    xppython3/devel/panel_canvas   Panel Canvas (editor and display windows)
-    xppython3/devel/opengl_canvas  OpenGL Canvas (editor and display windows)
+    XPPython3/devel/console        Console
+    XPPython3/devel/imgui_canvas   ImGui Canvas (editor and display windows)
+    XPPython3/devel/panel_canvas   Panel Canvas (editor and display windows)
+    XPPython3/devel/opengl_canvas  OpenGL Canvas (editor and display windows)
 
 Layout: an XPPython3 internal plugin -- XPPython3 loads XPPython3/I_PI_Devel/I_PI_Devel.py (as
 XPPython3.I_PI_Devel.I_PI_Devel); the rest is in the devel/ package beside it, imported relatively. Only
@@ -30,11 +30,13 @@ Output/preferences/xppython3_devel.json): perhaps none, perhaps all; the first t
 
 This file is the only X-Plane-specific part: commands, menus, windows and the flight loop. The window
 contents (Console, the canvases) also run without X-Plane:
-    XPPython3/xp_imgui/tools/imgui_standalone.py console
-    XPPython3/xp_imgui/tools/imgui_standalone.py imgui-canvas
-    XPPython3/xp_imgui/tools/imgui_standalone.py panel-canvas
-    XPPython3/xp_imgui/tools/imgui_standalone.py opengl-canvas
+    XPPython3/tools/standalone.py console
+    XPPython3/tools/standalone.py imgui-canvas
+    XPPython3/tools/standalone.py panel-canvas
+    XPPython3/tools/standalone.py opengl-canvas
 """
+from __future__ import annotations    # (annotations name things that are missing without imgui: see MISSING)
+
 import json
 import os
 import sys
@@ -42,29 +44,47 @@ import traceback
 from typing import Any, Callable, List, Optional
 
 from XPPython3 import xp, xp_imgui
-from XPPython3.xp_imgui import imgee
-from XPPython3.xp_imgui.imgee.themes import SharedTheme
-from XPPython3.xp_typing import XPLMCommandRef, XPLMFlightLoopID, XPLMMenuID
+from XPPython3.ui.popups import Popup
+from XPPython3.xp_typing import XPLMCommandRef, XPLMFlightLoopID, XPLMMenuID, XPLMWindowID
 
-from .devel import canvas, console
-from .devel.canvas import Canvas
-from .devel.console import Console
-from .devel.imgui_canvas import ImguiCanvas
-from .devel.opengl_canvas import OpenGLCanvas
-from .devel.panel_canvas import PanelCanvas
+MISSING: Optional[str] = None         # why imgui / imgee cannot be imported: then only a message is shown
+try:
+    import imgee
+    from imgee.themes import SharedTheme
+except ImportError as _e:
+    MISSING = str(_e)
+else:
+    from .devel import canvas, console
+    from .devel.canvas import Canvas
+    from .devel.console import Console
+    from .devel.imgui_canvas import ImguiCanvas
+    from .devel.opengl_canvas import OpenGLCanvas
+    from .devel.panel_canvas import PanelCanvas
 
 TAG = '[Devel]'
 Prefs_Filename = 'xppython3_devel.json'   # which windows were open when the plugin last stopped
 FIRST_RUN_WINDOWS = ['console']           # ... and, with no such file yet, these
 MENU_NAME = 'Devel'                       # in XPPython3's menu ...
 FALLBACK_MENU_NAME = 'XPPython3 Devel'    # ... or, without it, in the Plugins menu
-CONSOLE_COMMAND = 'xppython3/devel/console'
-IMGUI_CANVAS_COMMAND = 'xppython3/devel/imgui_canvas'
-PANEL_CANVAS_COMMAND = 'xppython3/devel/panel_canvas'
-OPENGL_CANVAS_COMMAND = 'xppython3/devel/opengl_canvas'
+CONSOLE_COMMAND = 'XPPython3/devel/console'
+IMGUI_CANVAS_COMMAND = 'XPPython3/devel/imgui_canvas'
+PANEL_CANVAS_COMMAND = 'XPPython3/devel/panel_canvas'
+OPENGL_CANVAS_COMMAND = 'XPPython3/devel/opengl_canvas'
 
 # Panel graphics is what xp_imgui recommends; switch to xp.WindowContentTypeOpenGL if needed.
 CONTENT_TYPE = xp.WindowContentTypePanelGraphics
+
+# Where a canvas's windows open: the editor's top this far below the top of the screen (60 from its left), and
+# the display overlapping its top-right corner -- its top this far above the editor's, its right edge this far
+# right of the editor's (both kept on the screen).
+EDITOR_TOP_GAP = 150
+DISPLAY_OFFSET = 80
+
+# Window size limits (boxels): no real maximum, so a window -- popped out especially -- can be as large as any
+# monitor. (X-Plane's screen bounds are only its main window's; nor does the SDK say what a window's default
+# limits are, so every window here sets them.) MIN_SIZE: Canvas's windows (the Console has its own).
+MAX_SIZE = 32767
+MIN_SIZE = (200, 120)
 
 
 # Close-watching flight loops of DrawWindows deleted from inside their own onClose (a flight loop can't destroy
@@ -87,7 +107,7 @@ class DrawWindow:
 
     def __init__(self, draw: Callable, title: str, left: int, top: int, right: int, bottom: int,
                  contentType: int) -> None:
-        self.windowID = xp.createWindowEx([
+        self.windowID: Optional[XPLMWindowID] = xp.createWindowEx([
             left, top, right, bottom, 1, draw,
             None, None, None, None,          # mouse click, key, cursor, wheel: none (the code only draws)
             None,                            # refCon
@@ -95,9 +115,10 @@ class DrawWindow:
             None,                            # right click
             contentType, None, None])
         xp.setWindowPositioningMode(self.windowID, xp.WindowPositionFree, -1)
+        xp.setWindowResizingLimits(self.windowID, *MIN_SIZE, MAX_SIZE, MAX_SIZE)
         xp.setWindowTitle(self.windowID, title)
         self.onClose: Optional[Callable[["DrawWindow"], None]] = None
-        self.closeLoop: XPLMFlightLoopID = None
+        self.closeLoop: Optional[XPLMFlightLoopID] = None
         self.inCloseLoop = False
         reapLoops()
 
@@ -154,6 +175,7 @@ class CanvasManager:
         self.canvas: Optional[Canvas] = None
         self.editorWin: Optional[xp_imgui.Window] = None
         self.displayWin: Any = None
+        self.editorHome: Optional[tuple[int, int, int, int]] = None   # where the editor opened (left, top, right, bottom)
 
     def command(self, _cmd: XPLMCommandRef, phase: int, _ref: Any) -> int:
         if phase == xp.CommandBegin:
@@ -166,10 +188,10 @@ class CanvasManager:
     def imguiWindow(self, draw: Callable, title: str, left: int, top: int, w: int, h: int,
                     onClose: Callable[[], None]) -> xp_imgui.Window:
         win = xp_imgui.Window(left=left, top=top, right=left + w, bottom=top - h, visible=1, draw=draw,
-                              contentType=CONTENT_TYPE, binding='xppython3', defaultFontPath=canvas.ROBOTO,
-                              defaultFontSize=16, theme=self.theme)
+                              contentType=CONTENT_TYPE, binding='bundle', theme=self.theme)
         win.setTitle(title)
         win.setOnClose(lambda _win: onClose())
+        xp.setWindowResizingLimits(win.windowID, *MIN_SIZE, MAX_SIZE, MAX_SIZE)
         return win
 
     def openWindows(self) -> List[str]:
@@ -183,7 +205,8 @@ class CanvasManager:
         try:
             self.canvas = self.cls(self.openDisplay, self.theme)
             _sw, sh = xp.getScreenSize()
-            left, top = 60 + self.offset, sh - 60 - self.offset
+            left, top = 60 + self.offset, sh - EDITOR_TOP_GAP - self.offset
+            self.editorHome = (left, top, left + canvas.EDITOR_W, top - canvas.EDITOR_H)
             self.editorWin = self.imguiWindow(self.canvas.draw, f'{self.cls.NAME} Editor', left, top,
                                               canvas.EDITOR_W, canvas.EDITOR_H, self.close)
             self.editorWin.setScrolling(False)               # the editor and output pane scroll themselves
@@ -203,18 +226,35 @@ class CanvasManager:
             return
         try:
             sw, sh = xp.getScreenSize()
-            left = min(60 + self.offset + canvas.EDITOR_W + 20, max(0, sw - canvas.DISPLAY_W - 20))
-            top = sh - 60 - self.offset
+            w, h = self.canvas.display_size_wanted()           # the code's WIDTH, HEIGHT (else the default)
+            _edLeft, edTop, edRight, _edBottom = self.editorPlace()
+            right = min(edRight + DISPLAY_OFFSET, sw - 10)       # over the editor's top-right corner (on the screen)
+            top = min(edTop + DISPLAY_OFFSET, sh - 10)
+            left = max(10, right - w)
             if self.displayType is None:
                 self.displayWin = self.imguiWindow(self.canvas.display_draw, self.canvas.title(), left, top,
-                                                   canvas.DISPLAY_W, canvas.DISPLAY_H, self.closeDisplay)
+                                                   w, h, self.closeDisplay)
             else:
                 self.displayWin = DrawWindow(self.canvas.display_draw, self.canvas.title(), left, top,
-                                             left + canvas.DISPLAY_W, top - canvas.DISPLAY_H, self.displayType)
+                                             left + w, top - h, self.displayType)
                 self.displayWin.setOnClose(lambda _win: self.closeDisplay())
             self.canvas.display_win = self.displayWin
         except Exception:  # pylint: disable=broad-except
             xp.log(f"{self.cls.TAG} FAILED to open the display window\n{traceback.format_exc()}")
+
+    def editorPlace(self) -> tuple[int, int, int, int]:
+        """The editor's (left, top, right, bottom), in X-Plane's coordinates: where it is now -- or, popped out
+        (its geometry then the OS window's), where it opened."""
+        wid = self.editorWin.windowID if self.editorWin is not None else None
+        if wid is not None and not xp.windowIsPoppedOut(wid):
+            geometry = xp.getWindowGeometry(wid)
+            if geometry:
+                return geometry
+        if self.editorHome is not None:
+            return self.editorHome
+        _sw, sh = xp.getScreenSize()
+        left, top = 60 + self.offset, sh - EDITOR_TOP_GAP - self.offset
+        return left, top, left + canvas.EDITOR_W, top - canvas.EDITOR_H
 
     def closeDisplay(self) -> None:
         if self.displayWin is not None:
@@ -424,14 +464,13 @@ class PythonInterface:
             left = min(max(left, s_left + 5), s_right - 5 - width)          # on the screen
             top = max(min(top, s_top - 5), s_bottom + 5 + height)
             win = xp_imgui.Window(left=left, top=top, right=left + width, bottom=top - height, visible=1,
-                                  draw=self.console.draw, contentType=CONTENT_TYPE, binding='xppython3',
+                                  draw=self.console.draw, contentType=CONTENT_TYPE, binding='bundle',
                                   defaultFontPath=console.font_path(), defaultFontSize=console.FONT_SIZE,
                                   theme=self.console.theme)
             win.setTitle('Console')
             win.setScrolling(False)   # the output pane scrolls on its own
             win.setOnClose(lambda _win: self.closeConsoleWindow())
-            xp.setWindowResizingLimits(win.windowID, console.MIN_W, console.MIN_H,
-                                       s_right - s_left - 50, s_top - s_bottom - 50)
+            xp.setWindowResizingLimits(win.windowID, console.MIN_W, console.MIN_H, MAX_SIZE, MAX_SIZE)
             self.consoleWin = win
             self.console.newWindow(win)
         except Exception:  # pylint: disable=broad-except
@@ -484,3 +523,35 @@ class PythonInterface:
         finally:
             self.inDeferLoop = False
         return 0
+
+
+class MissingPackages:
+    """In PythonInterface's place when imgui / imgee cannot be imported -- typically the first time X-Plane runs
+    with a new XPPython3, while I_PI_FirstTime is still installing them: says so, in a window without ImGui."""
+
+    def __init__(self) -> None:
+        self.popup: Optional[Popup] = None
+
+    def XPluginStart(self) -> tuple[str, str, str]:
+        return ('XPPython3 Devel', 'xppython3.devel', 'Development tools: not available (imgui / imgee are missing)')
+
+    def XPluginEnable(self) -> int:
+        xp.log(f"{TAG} Console and Canvas are not available, imgui / imgee cannot be imported: {MISSING}")
+        self.popup = Popup('XPPython3: Console and Canvas are not available', [
+            'They need the Python packages imgui-bundle and imgee, which are not installed (yet).',
+            'If the "PIP Output" window shows packages being installed, let it complete, then restart X-Plane.',
+            'If this message returns after that, see XPPython3Log.txt.'])
+        return 1
+
+    def XPluginDisable(self) -> None:
+        self.popup = None                     # (deletes the window)
+
+    def XPluginStop(self) -> None:
+        pass
+
+    def XPluginReceiveMessage(self, *_args: Any) -> None:
+        pass
+
+
+if MISSING is not None:
+    PythonInterface = MissingPackages         # type: ignore[assignment, misc]

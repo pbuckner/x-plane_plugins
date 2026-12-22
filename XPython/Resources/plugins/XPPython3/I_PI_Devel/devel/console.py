@@ -3,7 +3,7 @@ Console -- a Python interpreter running inside X-Plane, in an xp_imgui window (p
 test code, and run commands to get or change the sim's current state.
 
 Same features as PI_MiniPython.py (which is built from XP Widgets), drawn with XPPython3's own
-ImGui (XPPython3.xp_imgui.imgui) in an xp_imgui.Window:
+ImGui (imgui_bundle.imgui) in an xp_imgui.Window:
 
   * a scrolling output pane and a single-line input with ">>> " / "... " prompt,
     multi-line blocks (def / for / if ...) handled with codeop, like the real REPL
@@ -16,12 +16,12 @@ ImGui (XPPython3.xp_imgui.imgui) in an xp_imgui.Window:
   * your code runs in its own namespace (xp, sys, os, re, math, time pre-imported)
   * in-line signature hints while typing a call: parameters (current one highlighted) and the
     start of the docstring; xp.* signatures come from xp.pyi
-    (^G hides it until the next call, e.g. to see the output behind it; the Hints checkbox turns
-    them off, as in Canvas (remembered)
-  * Keys button: hover for a table of keys; click to keep it open (remembered)
+    (^G hides it until the next call, e.g. to see the output behind it; Signature hints, under the
+    gear, turns them off, as in Canvas (remembered)
+  * ? button: hover for a table of keys; click to pin it open (remembered) or for the documentation
   * ^S searches history (type to filter; ^S / Up older, Down newer; Enter puts it on the line)
   * ^= ^- ^0 change the font size (remembered)
-  * ^M (or the Editor button) switches to a multi-line editor: Enter adds a line, Ctrl+Enter
+  * ^M (or the Line | Editor switch) switches to a multi-line editor: Enter adds a line, Ctrl+Enter
     (or Run) runs it all; the value of a final expression is shown. Contents are kept.
     ^A ^E ^K work on the current line, ^N ^P (and the arrows) move between lines.
     ^L clears the editor; ^L again (editor empty) clears the output.
@@ -29,7 +29,8 @@ ImGui (XPPython3.xp_imgui.imgui) in an xp_imgui.Window:
 
 Code runs on X-Plane's main thread (it must: the SDK is not thread-safe), so a long-running
 command freezes the sim until it completes.
-  * ^V pastes (multi-line) code from the system clipboard (which ^C, kills, and Canvas share), '>>> ' / '... ' prefixes stripped
+  * ^V (or ^Y) pastes (multi-line) code from the system clipboard (which ^C, ^X, cuts and Canvas share), '>>> ' /
+    '... ' prefixes stripped
   * ^R reloads scripts, ^Q quits X-Plane
   * /<regex> searches the xp module, ?<regex> searches datarefs, :<regex> searches commands
   * Python is highlighted (as in Canvas): the input line, the editor, and the code in the output
@@ -37,14 +38,14 @@ command freezes the sim until it completes.
     Shift-click extends -- and ^C copies it (prompts included); pasting such a transcript back
     keeps only the code lines and strips the prompts. Option/Alt-drag selects for copying just the
     code (no prompts or output), for pasting into an editor
-  * Theme selector: ImGee's and Dear ImGui's themes -- the same choices as Canvas, chosen
-    independently of it (remembered)
-  * Do / Help buttons; pop the window out with X-Plane's own title-bar button. Closed (its close
+  * The gear: Signature hints, the theme -- ImGee's and Dear ImGui's, the same choices as Canvas, chosen
+    independently of it -- and the font size (all remembered)
+  * Do button; pop the window out with X-Plane's own title-bar button. Closed (its close
     box, the menu item or command, or exit()), it reopens docked -- never popped out
 
-The window, its toggle command (xppython3/devel/console) and its menu item
+The window, its toggle command (XPPython3/devel/console) and its menu item
 (XPPython3 > Devel > Console) are made by I_PI_Devel.py -- or, without X-Plane,
-by xp_imgui/tools/imgui_standalone.py console. Console is only the window's contents.
+by tools/standalone.py console. Console is only the window's contents.
 """
 import ast
 import builtins
@@ -58,7 +59,6 @@ import math
 import os
 import queue
 import re
-import rlcompleter
 import sys
 import time
 import traceback
@@ -66,13 +66,15 @@ import webbrowser
 from typing import Any, Callable, Dict, List, Optional, Self, Tuple
 
 from XPPython3 import xp
-from XPPython3.xp_imgui import imgee, imgui
-from XPPython3.xp_imgui.imgee import markdown, themes, tooltip, typography, widgets
+import imgee
+from imgui_bundle import imgui
+from imgee import themes, timed_tooltip
 from XPPython3.utils import paste
-from .code_assist import Signature, call_context, current_param, signature as find_signature
+from .code_assist import Signature, call_context, current_param, signature as find_signature, token_before
+from . import code_assist
 from XPPython3.utils import xp_web_api
 
-from . import clipboard, highlight as hl, tips
+from . import clipboard, completion, highlight as hl, popup, tips
 
 Max_History = 500  # history kept (and saved) -- consecutive duplicates are dropped
 Show_History = 20  # of which, this many are listed in the output pane on startup
@@ -84,7 +86,7 @@ HELP_URL = 'https://xppython3.rtfd.io/en/latest/development/index.html'
 
 FONT_SIZE = 14             # the window's font (monospace: output, input, editor)
 UI_FONT_SIZE = 16          # the buttons' font (as Canvas's)
-UI_FONT = os.path.join(os.path.dirname(os.path.abspath(imgee.__file__)), 'fonts', 'Roboto-Regular.ttf')
+UI_FONT = os.path.join(imgee.FONT_DIR, 'Roboto-Regular.ttf')
 THEME_W = 150              # the theme selector's width (as Canvas's)
 WIDTH, HEIGHT = 825, 420   # initial window size
 MIN_W, MIN_H = 460, 220
@@ -147,31 +149,26 @@ def updateColors() -> None:
 
 ALT_NAME = 'Option' if sys.platform == 'darwin' else 'Alt'
 
-# Key table: shown on hover over the Keys button, or pinned below the buttons by clicking it.
+# Key table: shown on hover over the ? button, or pinned above the footer from its menu.
 KEY_COLUMNS = ('Moving', 'Editing', 'Code')
 KEY_HELP = (
-    ("<kbd>Ctrl+A</kbd> <kbd>Ctrl+E</kbd>: Start / End of line", "<kbd>Ctrl+K</kbd>: Kill to end of line", "<kbd>Ctrl+M</kbd>: Multi-line editor"),
+    ("<kbd>Ctrl+A</kbd> <kbd>Ctrl+E</kbd>: Start / End of line", "<kbd>Ctrl+K</kbd>: Cut to end of line", "<kbd>Ctrl+M</kbd>: Multi-line editor"),
     ("<kbd>Ctrl+F</kbd> <kbd>Ctrl+B</kbd>: Forward / Back char", "<kbd>Ctrl+D</kbd>: Delete next char",
      "<kbd>Return</kbd>: Run (<kbd>Ctrl+Enter</kbd>: editor)"),
     ("<kbd>Ctrl+P</kbd> <kbd>Ctrl+N</kbd> <kbd>↑</kbd> <kbd>↓</kbd>: History",
      "<kbd>Alt+D</kbd> <kbd>Alt+Delete</kbd>: Kill next / prev word", "<kbd>Tab</kbd>: Complete / Indent"),
     ("<kbd>Alt+F</kbd> <kbd>Alt+B</kbd>: Forward / Back word", "<kbd>Ctrl+_</kbd>: Undo", "<kbd>Shift+Tab</kbd>: Dedent"),
-    ("<kbd>Ctrl+T</kbd>: Transpose", "<kbd>Ctrl+C</kbd> <kbd>Ctrl+V</kbd>: Copy selection / Paste",
+    ("<kbd>Ctrl+T</kbd>: Transpose", "<kbd>Ctrl+X</kbd> <kbd>Ctrl+C</kbd> <kbd>Ctrl+V</kbd>: Cut / Copy / Paste",
      "<kbd>Ctrl+G</kbd>: Cancel (selection, hint, search)"),
     ("<kbd>Ctrl+=</kbd> <kbd>Ctrl+-</kbd> <kbd>Ctrl+0</kbd>: Font size", "<kbd>Ctrl+L</kbd>: Clear (editor, output)",
      "/<SDK>, ?<dataref> :<command> : Search"),
     ("", "", "<kbd>Ctrl+S</kbd>: Search history")
 )
 
-# The Hints checkbox's tooltip (as Canvas's ASSIST_HELP)
+# The Signature hints checkbox's tooltip, under the gear (as Canvas's HINTS_HELP)
 HINTS_HELP = (   # Markdown keeps line breaks: one line per paragraph (the tooltip wraps them)
-    "**Signature hints** (this checkbox): while you type a call, its parameters show above the line, the one "
-    "you are typing highlighted, with the start of its docstring. <kbd>Ctrl+G</kbd> hides the hint until the "
-    "next call.\n\n"
-    "**Completion** (always): <kbd>Tab</kbd> after a name completes it -- names, `module.` and `object.` "
-    "attributes, keywords, builtins. When several match, it completes as far as they agree and lists them in "
-    "the output.\n\n"
-    "Both know your namespace: `xp`, `sys`, `os`, `re`, `math`, `time`, and what your code has defined.")
+    "**Signature hints**: When enabled, function parameters are shown, with the parameter "
+    "you're typing highlighted, with the start of its docstring.")
 
 
 FONT_SCALES = (0.6, 2.5)   # font zoom limits (^= ^- ^0), 10% steps
@@ -186,7 +183,6 @@ CTRL_ACTIONS = ((imgui.Key.a, 'home'), (imgui.Key.e, 'end'),
                 (imgui.Key.t, 'transpose'), (imgui.Key.g, 'cancel'))
 ALT_ACTIONS = ((imgui.Key.f, 'wordForward'), (imgui.Key.b, 'wordBack'),
                (imgui.Key.d, 'killWord'), (imgui.Key.backspace, 'killWordBack'))
-KILL_ACTIONS = ('kill', 'killWord', 'killWordBack')   # consecutive kills add to what is copied
 
 
 def word_end(s: str, i: int) -> int:
@@ -243,14 +239,14 @@ def load_ui_font() -> Any:
         cfg = imgui.ImFontConfig()
         cfg.merge_mode = True
         fonts.add_font_from_file_ttf(fallback, UI_FONT_SIZE, cfg)
-    R = typography.FontRole
-    typography.set_font_role(R.regular, font)   # (Markdown's body text: Roboto, as Canvas's -- not the window's mono)
+    R = imgee.ImFontRole
+    imgee.set_font_role(R.regular, font)   # (Markdown's body text: Roboto, as Canvas's -- not the window's mono)
     for role, name, size in ((R.bold, 'Roboto-Bold.ttf', UI_FONT_SIZE), (R.italic, 'Roboto-Italic.ttf', UI_FONT_SIZE),
                              (R.bold_italic, 'Roboto-BoldItalic.ttf', UI_FONT_SIZE),
                              (R.monospace, 'RobotoMono-Regular.ttf', UI_FONT_SIZE - 1)):
         path = os.path.join(os.path.dirname(UI_FONT), name)
         if os.path.exists(path):
-            typography.set_font_role(role, fonts.add_font_from_file_ttf(path, size))
+            imgee.set_font_role(role, fonts.add_font_from_file_ttf(path, size))
     return font
 
 
@@ -263,7 +259,7 @@ def make_namespace() -> dict:
 
 def history_path(name: str) -> str:
     """History and preferences live in X-Plane's preferences folder. $CONSOLE_DIR overrides it
-    (e.g. for imgui_standalone test runs, so they don't overwrite the sim's history)."""
+    (e.g. for standalone.py test runs, so they don't overwrite the sim's history)."""
     return os.path.join(os.environ.get('CONSOLE_DIR') or os.path.dirname(xp.getPrefsPath()), name)
 
 
@@ -284,12 +280,12 @@ def prev_boundary(b: bytes, i: int) -> int:
 
 class Console:
     """The Console window's contents: draw(windowID, refCon) is the window's draw callback.
-    The window itself is made by the plugin (I_PI_Devel.py) or by imgui_standalone, which set .win.
+    The window itself is made by the plugin (I_PI_Devel.py) or by standalone.py, which set .win.
     request(action) asks the owner to run 'reload', 'quit' or 'close' outside the ImGui frame
-    (see I_PI_Devel.py); without one (imgui_standalone), those actions do nothing."""
+    (see I_PI_Devel.py); without one (standalone.py), those actions do nothing."""
 
     def __init__(self: Self, request: Optional[Callable[[str], None]] = None) -> None:
-        self.win: Any = None                   # the xp_imgui.Window (or imgui_standalone's window)
+        self.win: Any = None                   # the xp_imgui.Window (or standalone.py's window)
         self.request = request
 
         # interpreter state
@@ -299,7 +295,8 @@ class Console:
         self.historyIdx = 0
         self.historyDraft = ''
         self.namespace = make_namespace()
-        self.completer = rlcompleter.Completer(self.namespace)
+        self.completions = completion.CompletionList()   # Tab's list of candidates, while open
+        self.completionEnter = False   # this frame's Enter accepted a completion (don't run the line)
         self.sigCache: Dict[str, Optional[Signature]] = {}   # cleared on each execute
         self.showKeys = False     # key table pinned open (remembered in Prefs_Filename)
         self.fontScale = 1.0      # ^= ^- ^0 (remembered)
@@ -321,25 +318,27 @@ class Console:
         self.searchSaved = ''     # input before ^S, restored on ^G / Esc
         self.searchQuery = ''
         self.searchSel = 0        # index into the matches, 0 = newest
-        self.hints = True         # the Hints checkbox: signature hints while typing a call (remembered)
+        self.hints = True         # Signature hints (the gear): while typing a call (remembered)
         self.hintHidden = False   # ^G hides the hint; it reappears for the next call
-        self.killed = ''          # the last kill(s), copied to the clipboard
-        self.lastAction: Optional[str] = None   # the last editing action (consecutive kills add up)
+        self.killed = ''          # the last cut (^K, Alt+D, Alt+Backspace), also on the clipboard
         self.nextAction: Optional[str] = None   # an action for the next frame (see readOnlyFrame)
         self.readOnlyFrame = False  # this frame, the field ignores keys (we act on them next frame)
         self.hintName = ''        # call the hint was last for
+        self.settingsWasOpen = False   # the gear's popup was open last frame (closing it: back to the input)
 
         # output pane
         self.output: List[Tuple[str, str]] = []  # (kind, text)
         self.asyncQueue: queue.Queue = queue.Queue()  # filled by xp_web_api.getCommands (another thread)
         self.scrollToBottom = True
         self.footerH: Optional[float] = None
-        self.outputCols = 80                   # output pane width, in characters (for completion lists)
         # output-pane selection, as (line, column): where it began (the anchor) and where it is now
         self.outAnchor: Optional[Tuple[int, int]] = None
         self.outEnd: Optional[Tuple[int, int]] = None
         self.dragging = False
         self.dragCodeOnly = False              # this selection began with Alt/Option held: copy just the code
+        # The last transcript copied, when its first line began part-way into a prompt line (so lost its
+        # prompt): (the text copied, that first line with its prompt back). See pastedLines().
+        self.lastCopy: Optional[Tuple[str, str]] = None
         self.outMaxLen = 0                     # longest output line, in characters (the pane's width)
         self.outLineX: Optional[float] = None  # screen x where output lines start (the input line aligns to it)
         self.edHasSel = False                  # the editor has a selection (^C copies that, not the output's)
@@ -493,7 +492,6 @@ class Console:
         except queue.Empty:
             pass
 
-        self.outputCols = max(20, int(imgui.get_content_region_avail().x / max(1.0, imgui.calc_text_size('M').x)))
         n = len(self.output)
         line_h = imgui.get_font_size()
         # Bottom-align short output, so new lines appear just above the input like a terminal.
@@ -533,7 +531,7 @@ class Console:
 
         if self.copyNote and imgui.get_time() - self.copyNote[0] < 1.5:
             imgui.begin_tooltip()
-            markdown.text(self.copyNote[1])        # (Markdown: <kbd> keycaps)
+            imgee.text_md(self.copyNote[1])        # (Markdown: <kbd> keycaps)
             imgui.end_tooltip()
 
         if self.scrollToBottom:
@@ -628,14 +626,17 @@ class Console:
                  | imgui.InputTextFlags_.callback_history | imgui.InputTextFlags_.callback_completion)
 
         # Our own Ctrl shortcuts. Only ^A clashes with an imgui shortcut (select all), and the
-        # callback runs after imgui's key handling, so ours wins. ^V is handled here entirely:
-        # the field is read-only for that one frame so imgui doesn't paste as well.
+        # callback runs after imgui's key handling, so ours wins. ^V (and ^Y) is handled here entirely:
+        # the field is read-only for that one frame so imgui doesn't paste as well (nor redo, for ^Y).
         pasteLines = None
         lock = imgui.internal.InputFlagsPrivate_.lock_this_frame
         self.readOnlyFrame = False
         if self.nextAction is not None:
             self.pendingAction, self.nextAction = self.nextAction, None
-        if self.inputActive and io_.key_alt and not io_.key_ctrl:
+        listKeys = self.inputActive and self.completionKeys(io_)
+        if listKeys:
+            pass                                       # the completion list had this frame's keys
+        elif self.inputActive and io_.key_alt and not io_.key_ctrl:
             for key, action in ALT_ACTIONS:
                 if imgui.is_key_pressed(key):
                     if key == imgui.Key.backspace:
@@ -645,13 +646,14 @@ class Console:
                         self.nextAction = action
                     else:
                         self.pendingAction = action
-        if (self.inputActive and io_.key_shift and not io_.key_ctrl and not io_.key_alt
+        if (self.inputActive and not listKeys and io_.key_shift and not io_.key_ctrl and not io_.key_alt
                 and imgui.is_key_pressed(imgui.Key.tab)):
             self.pendingAction = 'dedent'
             imgui.internal.set_key_owner(imgui.Key.tab, imgui.get_id('##tabOwner'), lock)   # (not navigation)
-        if self.inputActive and io_.key_ctrl and io_.key_shift and imgui.is_key_pressed(imgui.Key.minus):
+        if listKeys:
+            pass
+        elif self.inputActive and io_.key_ctrl and io_.key_shift and imgui.is_key_pressed(imgui.Key.minus):
             clipboard.undo(imgui.get_id('##editor' if self.editorMode else '##input'))   # ^_: imgui's undo
-            self.lastAction = None
         elif self.inputActive and io_.key_ctrl:
             for key, action in CTRL_ACTIONS:
                 if imgui.is_key_pressed(key):
@@ -662,8 +664,11 @@ class Console:
                 # The output's selection -- unless the field has one of its own (imgui copies that)
                 if not (self.edHasSel if self.editorMode else self.selStart != self.selEnd):
                     self.copySelection(self.dragCodeOnly)
-            if imgui.is_key_pressed(imgui.Key.v, repeat=False):
-                pasteLines = paste.getClipboard()
+                    # Not imgui's ^C as well: in a single-line field with no selection it copies the WHOLE
+                    # line (usually empty), over what was just copied (imgui_widgets.cpp, is_copy).
+                    imgui.internal.set_key_owner(imgui.Key.c, imgui.get_id('##copyOwner'), lock)
+            if imgui.is_key_pressed(imgui.Key.v, repeat=False) or imgui.is_key_pressed(imgui.Key.y, repeat=False):
+                pasteLines = self.pastedLines(paste.getClipboard())   # ^V, or ^Y (as in Emacs: not imgui's redo)
                 self.readOnlyFrame = True
             if imgui.is_key_pressed(imgui.Key.r, repeat=False):
                 self.defer('reload')
@@ -690,8 +695,9 @@ class Console:
                 self.zoom(0)
 
         # imgui's own Esc (revert the line to what it was when the field was activated, and
-        # deactivate -- handing the keyboard back to X-Plane) is never wanted here, so we own the
-        # key while the field is active. It cancels a ^S search, as ^G does.
+        # deactivate) is never wanted here, so we own the key while the field is active. It cancels a ^S
+        # search, as ^G does, or closes the completion list. (In X-Plane, plain Esc is bound to
+        # sim/operation/show_menu and never reaches the window; fn-Esc and Alt-Esc do.)
         if self.inputActive:
             if imgui.is_key_pressed(imgui.Key.escape, repeat=False) and self.searching:
                 self.endSearch(None)                   # cancel: back to the line before ^S
@@ -736,6 +742,10 @@ class Console:
         inputMin = imgui.get_item_rect_min()
         imgui.same_line()
         execute = self.uiButton('Do') or entered
+        if self.completionEnter:                       # Enter chose a completion: it doesn't run the line
+            self.completionEnter = False
+            execute = False
+            self.focusInput = True                     # (Enter deactivates the field)
 
         # Enter first: imgui reports the field inactive on the Enter frame itself, which would
         # otherwise look like "clicked away".
@@ -760,10 +770,18 @@ class Console:
                 xp.log(f"{TAG} Caught exception after try_execute: {e}")
             self.focusInput = True
             self.sigCache = {}   # definitions may have changed
+        before = self.inputText.encode('utf-8')[:self.cursor].decode('utf-8', errors='ignore')
+        self.completions.update(token_before(before), 0, self.inputActive or self.focusInput)
         if self.inputActive and self.searching:
             self.drawSearch(inputMin)
+        elif self.completions:                         # above the input line, where the hint goes
+            state = imgui.internal.get_input_text_state(imgui.get_id('##input')) if self.inputActive else None
+            x0 = inputMin.x + imgui.get_style().frame_padding.x - (state.scroll.x if state is not None else 0.0)
+            token = token_before(before)
+            self.completions.draw(x0 + hl.text_width(before[:len(before) - len(token)]), inputMin.y - 2, token,
+                                  above=True)
         elif self.inputActive and not execute:
-            self.drawHint(inputMin, self.inputText.encode('utf-8')[:self.cursor].decode('utf-8', errors='ignore'))
+            self.drawHint(inputMin, before)
 
     # ---- editing actions shared by the input line and the editor ---------------------------
 
@@ -774,14 +792,10 @@ class Console:
             self.endSearch(None)
         self.hintHidden = True
         self.outAnchor = self.outEnd = None
-        self.lastAction = None
 
-    def kill(self: Self, text: str, before: bool = False) -> None:
-        """Killed text goes to the clipboard; consecutive kills add to it (before: a backward kill)."""
-        if self.lastAction in KILL_ACTIONS:
-            self.killed = text + self.killed if before else self.killed + text
-        else:
-            self.killed = text
+    def kill(self: Self, text: str) -> None:
+        """Cut text goes to the clipboard -- each cut replacing what is there (consecutive cuts don't add up)."""
+        self.killed = text
         if self.killed:
             imgui.set_clipboard_text(self.killed)
 
@@ -817,7 +831,7 @@ class Console:
             return cur
         if action == 'killWordBack':
             j = word_start(s, i)
-            self.kill(s[j:i], before=True)
+            self.kill(s[j:i])
             data.delete_chars(at(j), cur - at(j))
             return at(j)
         # transpose: the characters either side of the cursor (at the end of a line: the last two)
@@ -834,8 +848,8 @@ class Console:
     # ---- multi-line editor (^M) --------------------------------------------------------
 
     def toggleEditor(self: Self) -> None:
+        self.completions.close()
         self.editorMode = not self.editorMode
-        self.lastAction = None
         if self.editorMode:
             if self.searching:
                 self.endSearch(None)
@@ -873,12 +887,22 @@ class Console:
                                                           flags, self.editorCallback)
         imgui.pop_style_color()
         self.inputActive = imgui.is_item_active()
-        hl.overlay_multiline('##editor', wid, self.editorText, block_spans(self.editorText), self.codeColors(),
-                             self.inputActive)
+        overlay = hl.overlay_multiline('##editor', wid, self.editorText, block_spans(self.editorText),
+                                       self.codeColors(), self.inputActive)
+        b = self.editorText.encode('utf-8')
+        lineStart = b.rfind(b'\n', 0, self.edCursor) + 1
+        before = b[lineStart:self.edCursor].decode('utf-8', errors='ignore')
+        line = b.count(b'\n', 0, self.edCursor)
+        self.completions.update(token_before(before), line, self.inputActive)
+        if self.completions and overlay is not None:     # above the cursor's line (the editor is at the bottom)
+            _child, x0, y0 = overlay
+            token = token_before(before)
+            self.completions.draw(x0 + hl.text_width(before[:len(before) - len(token)]),
+                                  y0 + line * imgui.get_font_size(), token, above=True)
         edMin = imgui.get_item_rect_min()
         imgui.same_line()
         run = self.uiButton('Run') or run
-        tooltip.text_md('Run the editor contents (<kbd>Ctrl+Enter</kbd>)')
+        timed_tooltip.text_md('Run the editor contents (<kbd>Ctrl+Enter</kbd>)')
         if pasteLines:
             self.pendingInsert = editor_paste_text(pasteLines)
         if run:
@@ -890,10 +914,8 @@ class Console:
                 xp.log(f"{TAG} Caught exception after runBlock: {e}")
             self.focusInput = True     # Ctrl+Enter deactivates a multi-line field
             self.sigCache = {}
-        elif self.inputActive:
-            b = self.editorText.encode('utf-8')
-            lineStart = b.rfind(b'\n', 0, self.edCursor) + 1
-            self.drawHint(edMin, b[lineStart:self.edCursor].decode('utf-8', errors='ignore'))
+        elif self.inputActive and not self.completions:
+            self.drawHint(edMin, before)
 
     @staticmethod
     def codeColors() -> Dict[str, int]:
@@ -956,6 +978,10 @@ class Console:
                 data.delete_chars(cur, 1)
         elif action == 'dedent':
             cur = self.dedent(data, b, cur, lineStart)
+        elif action == 'complete':
+            cur = self.acceptCompletion(data, b, cur, lineStart)
+        elif action == 'keepCursor':
+            pass                                         # (Up / Down chose in the list: imgui moved the cursor)
         elif (moved := self.wordAction(data, action, b, cur, lineStart, lineEnd)) is not None:
             cur = moved
         elif action in ('next', 'prev'):                 # down / up a line, keeping the column
@@ -981,9 +1007,6 @@ class Console:
         if action is not None:
             data.cursor_pos = cur
             data.selection_start = data.selection_end = cur
-            self.lastAction = action
-        elif data.buf != self.editorText:             # typed: a later kill starts afresh
-            self.lastAction = None
         self.edCursor = data.cursor_pos
         self.edHasSel = data.has_selection()
         return 0
@@ -1062,7 +1085,7 @@ class Console:
             return
         # just above the input line, over the bottom of the output pane
         imgui.set_next_window_pos(imgui.ImVec2(inputMin.x, inputMin.y - 4), imgui.Cond_.always, imgui.ImVec2(0, 1))
-        if not imgui.begin_tooltip():
+        if not popup.begin_tooltip():
             return
         maxW = min(imgui.get_font_size() * 50, max(200.0, imgui.get_io().display_size.x - inputMin.x - 20))
         imgui.push_text_wrap_pos(imgui.get_cursor_pos_x() + maxW)
@@ -1131,62 +1154,86 @@ class Console:
 
     def drawFooterContents(self: Self) -> None:
         # The footer is anchored to the bottom of the window: the pinned key table goes above
-        # the buttons, so they stay on the bottom row (under the mouse) as it opens and closes.
+        # the controls, so they stay on the bottom row (under the mouse) as it opens and closes.
+        # As Canvas's status bar: [Line | Editor] at the left; the gear and ? at the right.
         if self.showKeys:
             self.drawKeyTable()
-        # Theme selector and buttons, right-aligned
-        style = imgui.get_style()
-        labels = ('Editor', 'Keys', 'Help')
-        themeW = THEME_W * self.fontScale
-        hintsW = imgui.get_frame_height() + style.item_inner_spacing.x + imgui.calc_text_size('Hints').x
-        widths = [imgui.calc_text_size(t).x + style_pad_x() * 2 for t in labels]
-        total = hintsW + themeW + sum(widths) + style.item_spacing.x * (len(labels) + 1)
-        imgui.set_cursor_pos_x(max(imgui.get_cursor_pos_x(), imgui.get_window_width() - total - style.window_padding.x))
-
-        changed, self.hints = imgui.checkbox('Hints', self.hints)
-        if changed:
-            self.savePrefs()
-            self.focusInput = True    # back to typing
-        tips.long_md(HINTS_HELP)                  # (long text: displayed twice as long)
-        imgui.same_line()
-
-        changed, idx = widgets.select_pulldown('##theme', self.themeIdx, themes.THEME_NAMES, themes.THEME_TIPS,
-                                               themeW, anchor='above')
-        if changed:
-            self.setTheme(idx)
-            self.focusInput = True
-        imgui.same_line()
-
-        editorOn = self.editorMode   # captured: clicking changes editorMode between push and pop
-        if editorOn:   # show the button "pressed"
-            imgui.push_style_color(imgui.Col_.button, imgui.get_style_color_vec4(imgui.Col_.button_active))
-        if imgui.button(labels[0]):
+        changed, mode = imgee.toggle_buttons('##mode', bool(self.editorMode), 'Line', 'Editor',
+                                                allow_mouse_wheel=False)
+        if changed and bool(mode) != self.editorMode:
             self.toggleEditor()
-        if editorOn:
-            imgui.pop_style_color()
-        tooltip.text_md('Multi-line editor (<kbd>Ctrl+M</kbd>) toggle: <kbd>Enter</kbd> for a new line, '
-                        '<kbd>Ctrl+Enter</kbd> runs it all')
-        imgui.same_line()
+        timed_tooltip.text_md('**Line**: one line at a time, as the Python REPL.\n\n'
+                        '**Editor**: multi-line (<kbd>Ctrl+M</kbd> switches): <kbd>Enter</kbd> for a new line, '
+                        '<kbd>Ctrl+Enter</kbd> (or Run) runs it all')
 
-        pinned = self.showKeys
-        if pinned:
-            imgui.push_style_color(imgui.Col_.button, imgui.get_style_color_vec4(imgui.Col_.button_active))
-        if imgui.button(labels[1]):
-            self.showKeys = not self.showKeys
-            self.savePrefs()
-            self.focusInput = True
-        elif not pinned and imgui.is_item_hovered():
+        style = imgui.get_style()
+        sq = imgui.get_frame_height()                          # the gear and ? are square
+        imgui.same_line()
+        imgui.set_cursor_pos_x(max(imgui.get_cursor_pos_x(),
+                                   imgui.get_window_width() - style.window_padding.x - 2 * sq - style.item_spacing.x))
+        self.drawSettingsButton()
+        imgui.same_line()
+        self.drawHelpButton()
+
+    def drawSettingsButton(self: Self) -> None:
+        """The gear: Hints, theme, font size -- set once, so out of the way (as Canvas's)."""
+        if imgee.icon_button('##settings_btn', 'gear'):
+            imgee.open_popup_at_item('##settings', imgee.PopupAnchor.above_item, imgee.PopupAlign.auto)
+        if not imgui.is_popup_open('##settings'):
+            timed_tooltip.text_md('Settings: hints, theme, font size')
+        if imgee.begin_anchored_popup('##settings'):
+            changed, self.hints = imgui.checkbox('Signature hints', self.hints)
+            if changed:
+                self.savePrefs()
+            tips.long_md(HINTS_HELP)                  # (long text: displayed twice as long)
+
+            imgui.align_text_to_frame_padding()
+            imgui.text('Theme')
+            imgui.same_line()
+            changed, idx = imgee.select_pulldown('##theme', self.themeIdx, themes.THEME_NAMES, themes.THEME_TIPS,
+                                                   THEME_W * self.fontScale, anchor=imgee.PopupAnchor.above_item)
+            if changed:
+                self.setTheme(idx)
+
+            imgui.align_text_to_frame_padding()
+            imgui.text('Font size')
+            imgui.same_line()
+            if imgui.button('-##font_smaller'):
+                self.zoom(-1)
+            imgui.same_line()
+            if imgui.button(f'{round(self.fontScale * 100)}%##font_reset'):
+                self.zoom(0)
+            timed_tooltip.text_md('Back to 100% (<kbd>Ctrl+0</kbd>)')
+            imgui.same_line()
+            if imgui.button('+##font_larger'):
+                self.zoom(1)
+            timed_tooltip.text_md('<kbd>Ctrl+=</kbd> / <kbd>Ctrl+-</kbd> in the input')
+            imgui.end_popup()
+        elif self.settingsWasOpen:
+            self.focusInput = True    # closed: back to typing (not while open: focusing the input closes it)
+        self.settingsWasOpen = imgui.is_popup_open('##settings')
+
+    def drawHelpButton(self: Self) -> None:
+        """?: hover for the key table; click for Pin key table / Documentation (as Canvas's)."""
+        sq = imgui.get_frame_height()
+        if imgui.button('?##help_btn', imgui.ImVec2(sq, sq)):
+            imgee.open_popup_at_item('##help', imgee.PopupAnchor.above_item, imgee.PopupAlign.auto)
+        if not imgui.is_popup_open('##help') and not self.showKeys and imgui.is_item_hovered():
             width = imgui.get_window_width() - 2 * imgui.get_style().window_padding.x   # as wide as pinned
             imgui.begin_tooltip()
             self.drawKeyTable(width)
-            imgui.text_colored(COLORS['info'], 'Click Keys to keep this table open.')
+            imgui.text_colored(COLORS['info'], 'Click ? to pin this table, or for the documentation.')
             imgui.end_tooltip()
-        if pinned:
-            imgui.pop_style_color()
-        imgui.same_line()
-        if imgui.button(labels[2]):
-            webbrowser.open(HELP_URL)
-        tooltip.text_md('XPPython3 documentation (opens in your browser)')
+        if imgee.begin_anchored_popup('##help'):
+            clicked, _ = imgui.menu_item('Pin key table', '', self.showKeys)
+            if clicked:
+                self.showKeys = not self.showKeys
+                self.savePrefs()
+                self.focusInput = True    # (the menu closes on the click)
+            if imgui.menu_item_simple('Documentation'):
+                webbrowser.open(HELP_URL)
+            timed_tooltip.text_md('XPPython3 documentation (opens in your browser)')
+            imgui.end_popup()
 
     @staticmethod
     def drawKeyTable(width: float = 0.0) -> None:
@@ -1202,20 +1249,22 @@ class Console:
                 for text in row:
                     imgui.table_next_column()
                     imgui.push_style_color(imgui.Col_.text, COLORS['info'])
-                    markdown.text_wrapped(text)    # (Markdown: <kbd> keycaps; wrapped in narrow columns)
+                    imgee.text_wrapped_md(text)    # (Markdown: <kbd> keycaps; wrapped in narrow columns)
                     imgui.pop_style_color()
             imgui.end_table()
 
     def inputCallback(self: Self, data: imgui.InputTextCallbackData) -> int:
         b = data.buf.encode('utf-8')  # type: ignore[attr-defined]
         if data.event_flag == imgui.InputTextFlags_.callback_history:
+            if self.completions:
+                return 0                               # Up / Down choose in the completion list
             if self.searching:
                 self.searchSel += 1 if data.event_key == imgui.Key.up_arrow else -1
             else:
                 self.applyHistory(data, -1 if data.event_key == imgui.Key.up_arrow else 1)
             return 0
         if data.event_flag == imgui.InputTextFlags_.callback_completion:
-            if not self.searching:
+            if not self.searching and not self.completions:   # (open: Tab accepts, in callback_always)
                 self.complete(data, b)
             return 0
 
@@ -1249,6 +1298,10 @@ class Console:
                 data.delete_chars(cur, len(b) - cur)
         elif action == 'dedent':
             cur = self.dedent(data, b, cur, 0)
+        elif action == 'complete':
+            cur = self.acceptCompletion(data, b, cur, 0)
+        elif action == 'keepCursor':
+            pass
         elif (moved := self.wordAction(data, action, b, cur, 0, len(b))) is not None:
             cur = moved
         elif action in ('next', 'prev') and self.searching:
@@ -1259,9 +1312,6 @@ class Console:
         if action is not None:
             data.cursor_pos = cur
             data.selection_start = data.selection_end = cur
-            self.lastAction = action
-        elif data.buf != self.inputText:              # typed: a later kill starts afresh
-            self.lastAction = None
 
         self.cursor = data.cursor_pos
         self.selStart = min(data.selection_start, data.selection_end)
@@ -1271,6 +1321,7 @@ class Console:
     # ---- ^S history search ------------------------------------------------------------
 
     def startSearch(self: Self) -> None:
+        self.completions.close()
         self.searching = True
         self.searchSaved = self.inputText
         self.searchQuery = ''
@@ -1302,7 +1353,7 @@ class Console:
     def drawSearch(self: Self, inputMin: imgui.ImVec2) -> None:
         matches = self.historyMatches()
         imgui.set_next_window_pos(imgui.ImVec2(inputMin.x, inputMin.y - 4), imgui.Cond_.always, imgui.ImVec2(0, 1))
-        if not imgui.begin_tooltip():
+        if not popup.begin_tooltip():
             return
         q = self.inputText
         if not matches:
@@ -1320,7 +1371,7 @@ class Console:
         imgui.separator()
         count = f'{self.searchSel + 1} of {len(matches)}  ·  ' if matches else ''
         imgui.push_style_color(imgui.Col_.text, COLORS['info'])
-        markdown.text(f'{count}<kbd>Enter</kbd>: use  ·  <kbd>Ctrl+S</kbd> <kbd>↑</kbd>: older  <kbd>↓</kbd>: newer  ·  '
+        imgee.text_md(f'{count}<kbd>Enter</kbd>: use  ·  <kbd>Ctrl+S</kbd> <kbd>↑</kbd>: older  <kbd>↓</kbd>: newer  ·  '
                       '<kbd>Ctrl+G</kbd>: cancel')
         imgui.pop_style_color()
         imgui.end_tooltip()
@@ -1365,27 +1416,19 @@ class Console:
         self.savePrefs()
 
     def complete(self: Self, data: imgui.InputTextCallbackData, b: bytes, lineStart: int = 0) -> None:
-        """<Tab>: indent at the start of a line, otherwise complete the name before the cursor,
-        like the python REPL (rlcompleter: names, attributes, keywords, builtins).
+        """<Tab>: indent at the start of a line, otherwise complete the name before the cursor, like the
+        python REPL (rlcompleter: names, attributes, keywords, builtins): as far as the matches agree, and
+        when several match, the completion list (as Canvas's).
         lineStart: byte offset of the current line (the multi-line editor)."""
         cur = data.cursor_pos
         before = b[lineStart:cur].decode('utf-8', errors='replace')
         if before.strip() == '':
             data.insert_chars(cur, ' ' * (4 - len(before) % 4))
             return
-        token = re.search(r'[\w.]*$', before).group(0)
+        token = token_before(before)
         if not token:
             return
-        matches: List[str] = []
-        try:
-            for state in range(2000):
-                m = self.completer.complete(token, state)
-                if m is None:
-                    break
-                if m not in matches:
-                    matches.append(m)
-        except Exception:  # pylint: disable=broad-except
-            pass  # e.g., evaluating 'obj' for 'obj.attr' raised: no completions
+        matches = code_assist.complete(token, self.namespace)
         if not matches:
             return
         common = os.path.commonprefix(matches)
@@ -1394,21 +1437,61 @@ class Console:
             data.delete_chars(cur - tb, tb)
             data.insert_chars(cur - tb, common)
             data.selection_start = data.selection_end = data.cursor_pos
-            return
-        # ambiguous, nothing more to add: list the candidates (attribute part only), in columns
-        prefix = token.rsplit('.', 1)[0] + '.' if '.' in token else ''
-        names = [m[len(prefix):] for m in matches]
-        shown = names[:300]
-        width = max(len(n) for n in shown) + 2
-        per_line = max(1, self.outputCols // width)
-        lineEnd = b.find(b'\n', cur)
-        line = b[lineStart:len(b) if lineEnd < 0 else lineEnd].decode('utf-8', errors='replace')
-        self.addOutput('echo', line if self.editorMode else self.prompt + line)
-        for i in range(0, len(shown), per_line):
-            self.addOutput('info', ''.join(n.ljust(width) for n in shown[i:i + per_line]).rstrip())
-        if len(names) > len(shown):
-            self.addOutput('info', f'... and {len(names) - len(shown)} more')
-        self.scrollToBottom = True
+        self.completions.open(matches, b.count(b'\n', 0, lineStart))
+
+    def completionKeys(self: Self, io_: Any) -> bool:
+        """While the completion list is open: Up / Down (^P / ^N) choose, Enter / Tab accept, Esc / ^G close.
+        -> True: this frame's key was the list's."""
+        if not self.completions:
+            return False
+        K = imgui.Key
+        ctrl, alt = io_.key_ctrl, io_.key_alt
+        lock = imgui.internal.InputFlagsPrivate_.lock_this_frame
+        owner = imgui.get_id('##completionKeys')
+        if imgui.is_key_pressed(K.escape, False) or (ctrl and imgui.is_key_pressed(K.g, False)):
+            self.completions.close()
+            return False                                   # (and the keys' usual meaning)
+        if alt:
+            return False
+        nav = ((K.p, -1), (K.n, 1)) if ctrl else ((K.up_arrow, -1), (K.down_arrow, 1))
+        for key, step in nav:
+            if imgui.is_key_pressed(key):
+                imgui.internal.set_key_owner(key, owner, lock)
+                self.completions.move(step)
+                # An active InputText takes Up / Down back every frame (the lock doesn't hold): the editor
+                # moves its cursor a line, and the input line asks for history (ignored while the list is open).
+                self.pendingAction = 'keepCursor'
+                return True
+        if ctrl:
+            return False
+        if imgui.is_key_pressed(K.tab):
+            imgui.internal.set_key_owner(K.tab, owner, lock)  # (not indentation, nor completing again)
+            self.pendingAction = 'complete'
+            return True
+        if imgui.is_key_pressed(K.enter) or imgui.is_key_pressed(K.keypad_enter):
+            if self.editorMode:
+                # Enter is the field's every frame (it would insert a newline first): the field ignores this
+                # frame's keys, and the choice goes in on the next frame (as Alt+Backspace).
+                self.readOnlyFrame = True
+                self.nextAction = 'complete'
+            else:
+                self.pendingAction = 'complete'            # (the input line returns Enter: not run, see drawInput)
+                self.completionEnter = True
+            return True
+        return False
+
+    def acceptCompletion(self: Self, data: imgui.InputTextCallbackData, b: bytes, cur: int, lineStart: int) -> int:
+        """Enter / Tab in the completion list: its choice replaces the name before the cursor (byte offsets)
+        -> the new cursor."""
+        token = token_before(b[lineStart:cur].decode('utf-8', errors='ignore'))
+        choice = self.completions.choice()
+        self.completions.close()
+        if not (token and choice):
+            return cur
+        tb = len(token.encode('utf-8'))
+        data.delete_chars(cur - tb, tb)
+        data.insert_chars(cur - tb, choice)
+        return cur - tb + len(choice.encode('utf-8'))
 
     def clearOutput(self: Self) -> None:
         self.output = []
@@ -1487,14 +1570,27 @@ class Console:
                 self.copyNote = (imgui.get_time(), 'No code in the selection: nothing copied')
                 return
             paste.putClipboard('\n'.join(lines) + '\n')
-            what = f"{len(lines)} line{'s' if len(lines) > 1 else ''} of code (prompts and output removed)"
+            what = f"{len(lines)} line{'s' if len(lines) > 1 else ''} smart copy"
         else:
             lines = [text for _kind, text in selected]
             if not lines:
                 return
             paste.putClipboard('\n'.join(lines))
-            what = f"{len(lines)} line{'s' if len(lines) > 1 else ''}; <kbd>{ALT_NAME}</kbd>-drag copies code only"
+            kind, text = self.output[lo]
+            self.lastCopy = None
+            if hi > lo and c0 > 0 and kind in ('cmd', 'info') and is_prompt_line(text):
+                # Begun part-way into a prompt line: the copy's first line has no prompt, so pasted back it
+                # would look like output and be skipped. Remember it as code.
+                self.lastCopy = ('\n'.join(lines), text[:4] + text[max(c0, 4):])
+            what = f"{len(lines)} line{'s' if len(lines) > 1 else ''}"
         self.copyNote = (imgui.get_time(), f'Copied {what}')
+
+    def pastedLines(self: Self, lines: List[str]) -> List[str]:
+        """The clipboard's lines, to paste: when they are our last copy (see copySelection()), its first
+        line gets its prompt back, so paste() / editor_paste_text() keep it as code."""
+        if self.lastCopy is not None and lines and '\n'.join(line.rstrip('\r') for line in lines) == self.lastCopy[0]:
+            return [self.lastCopy[1]] + lines[1:]
+        return lines
 
     # ---- interpreter ----------------------------------------------------------------
 
@@ -1618,11 +1714,19 @@ class Console:
 
 def modifiers() -> Tuple[bool, bool]:
     """(shift, alt/option) currently held, straight from X-Plane."""
+    global _modifiersFailed  # pylint: disable=global-statement
     try:
         flags = xp.getModifierKeys()
         return bool(flags & xp.ShiftFlag), bool(flags & xp.OptionAltFlag)
-    except Exception:  # pylint: disable=broad-except
+    except Exception as e:  # pylint: disable=broad-except
+        if not _modifiersFailed:     # (once: Shift-click and Option-drag in the output then can't work)
+            _modifiersFailed = True
+            xp.log(f"{TAG} xp.getModifierKeys() failed, so Shift-click / {ALT_NAME}-drag in the output "
+                   f"are unavailable: {type(e).__name__}: {e}")
         return False, False
+
+
+_modifiersFailed = False
 
 
 def code_only(selected: List[Tuple[str, str]]) -> List[str]:

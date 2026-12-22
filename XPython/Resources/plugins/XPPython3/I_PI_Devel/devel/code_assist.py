@@ -24,9 +24,9 @@ from typing import Any, Dict, List, NamedTuple, Optional
 HINT_DOC_LINES = 6
 
 # Module paths in the compiled bindings' signatures, shortened for display.
-_QUALIFIERS = (("XPPython3.xp_imgui._imgui.imgui.internal.", "imgui.internal."),
-               ("XPPython3.xp_imgui._imgui.imgui.", "imgui."),
-               ("XPPython3.xp_imgui._imgui.", ""))
+_QUALIFIERS = (("imgui_bundle._imgui_bundle.imgui.internal.", "imgui.internal."),
+               ("imgui_bundle._imgui_bundle.imgui.", "imgui."),
+               ("imgee._imgee.", "imgee."))
 
 
 class Param(NamedTuple):

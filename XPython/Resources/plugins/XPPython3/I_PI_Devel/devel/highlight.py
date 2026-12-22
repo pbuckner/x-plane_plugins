@@ -11,7 +11,7 @@ import keyword
 import re
 from typing import Any, Iterable, Optional
 
-from XPPython3.xp_imgui import imgui
+from imgui_bundle import imgui
 
 V2 = imgui.ImVec2
 V4 = imgui.ImVec4

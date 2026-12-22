@@ -4,212 +4,36 @@ The editor, toolbar and the rest are Canvas's (devel/canvas.py); this is what is
 
   * the display window is an xp_imgui window: the code's draw(windowID, refCon) is its draw function, drawing with
     XPPython3's ImGui (and ImGee) -- see the Examples menu
-  * the code sees imgui, imgee (and its widgets, markdown, badges, icons, tooltip, typography modules), xp,
-    V2 (ImVec2), V4 (ImVec4) -- besides Canvas's math, time, random, state, print, log
+  * the code sees imgui, imgee (and its markdown and timed_tooltip submodules), xp,
+    V2 (ImVec2), V4 (ImVec4) -- besides Canvas's math, time, random, STATE, print, log
   * ImGui's stacks (an unbalanced push/pop, begin/end) are recovered after every draw(); an exception in draw()
     pauses it, the display showing the traceback with Retry buttons
+  * drawAfter(windowID, refCon) (optional; or method-style drawAfter(self, windowID, refCon)): called after ImGui
+    has drawn the window, each frame -- as an xp_imgui.Window's drawAfter -- drawing with panel graphics (the
+    display's content type) over the ImGui widgets. (Panel graphics drawn in draw() runs before ImGui, under its
+    window background: hidden.) refCon as draw()'s; TRANSLATE and SCALE apply to it as in Panel Canvas
+    (SCALE scales the ImGui drawing too: it lays out in a WIDTH x HEIGHT window, stretched to fit); what it leaves
+    pushed is popped after it; ImGui calls there raise (ImGui's frame is over); an exception pauses the display
+    (myDrawAfter is another name for it: drawAfter, if defined, else myDrawAfter)
+  * `STATE` starts with (again after Reset state), for drawAfter()'s panel graphics -- as Panel Canvas's:
+        STATE.font            a panel graphics font (Roboto), for xp.fontDrawString() & co.
+        STATE.WHITE, STATE.BLACK   packed colors (xp.makeColor)
 
-Open it from  XPPython3 > Devel > ImGui Canvas  or the command xppython3/devel/imgui_canvas.
-The windows are made by I_PI_Devel.py (or, without X-Plane, by xp_imgui/tools/imgui_standalone.py imgui-canvas).
+Open it from  XPPython3 > Devel > ImGui Canvas  or the command XPPython3/devel/imgui_canvas.
+The windows are made by I_PI_Devel.py (or, without X-Plane, by tools/standalone.py imgui-canvas).
 Its sketches (autosave.py, Open... / Save...) and prefs.json are in Output/preferences/XPPython3_Canvas.
 Log lines are tagged [ImGuiCanvas].
 """
-from typing import Any
+from typing import Any, Optional
 
 from XPPython3 import xp
-from XPPython3.xp_imgui import imgee, imgui
-from XPPython3.xp_imgui.imgee import badges, icons, markdown, tooltip, typography, widgets
+import imgee
+from imgui_bundle import imgui
+from imgee import markdown, timed_tooltip
 
 from . import clipboard
-from .canvas import RED, V2, V4, Canvas
-
-EXAMPLES: dict[str, str] = {}
-
-EXAMPLES["Hello"] = '''\
-# Edit this code, then press Ctrl+Enter (or Apply). With Auto-apply on, it re-runs as you type.
-# draw(windowID, refCon) is the display window's draw function: it is called every frame (with the window's ID,
-# and refCon -- as any xp_imgui.Window draw callback is: the two parameters are required, even if unused).
-# `state` is kept across applies; enable() runs after each successful apply (as a plugin's XPluginEnable).
-TITLE = "Hello, ImGui Canvas"
-
-
-def enable():
-    state.default(clicks=0, speed=1.0, name="pilot")
-
-
-def draw(windowID, refCon):
-    imgui.text(f"Hello, {state.name}!")
-    _, state.name = imgui.input_text("name", state.name)
-    if imgui.button(f"Clicked {state.clicks} times"):
-        state.clicks += 1
-        print("click", state.clicks)
-    _, state.speed = imgui.slider_float("speed", state.speed, 0.0, 5.0)
-    s = math.sin(time.time() * state.speed)
-    imgui.progress_bar(0.5 + 0.5 * s, V2(-1, 0), f"{s:+.2f}")
-'''
-
-EXAMPLES["Flight data"] = '''\
-# Datarefs: found once in enable(), read every frame in draw().
-TITLE = "Flight data"
-
-GAUGES = [  # label, dataref, min, max
-    ("IAS (kt)", "sim/flightmodel/position/indicated_airspeed", 0, 250),
-    ("Altitude (ft)", "sim/cockpit2/gauges/indicators/altitude_ft_pilot", 0, 20000),
-    ("Vert speed (fpm)", "sim/cockpit2/gauges/indicators/vvi_fpm_pilot", -2000, 2000),
-    ("Heading (deg)", "sim/cockpit2/gauges/indicators/heading_electric_deg_mag_pilot", 0, 360),
-]
-
-
-def enable():
-    state.refs = {label: xp.findDataRef(path) for label, path, _, _ in GAUGES}
-
-
-def value(label):
-    ref = state.refs.get(label)
-    return (xp.getDataf(ref) or 0.0) if ref else 0.0
-
-
-def draw(windowID, refCon):
-    for label, _, lo, hi in GAUGES:
-        v = value(label)
-        frac = min(max((v - lo) / (hi - lo), 0.0), 1.0)
-        imgui.text(label)
-        imgui.same_line(150)
-        imgui.progress_bar(frac, V2(-1, 0), f"{v:,.0f}")
-    compass(value("Heading (deg)"))
-
-
-def compass(heading, radius=70):
-    dl = imgui.get_window_draw_list()
-    p = imgui.get_cursor_screen_pos()
-    c = V2(p.x + radius + 10, p.y + radius + 10)
-    white = imgui.get_color_u32(V4(1, 1, 1, 1))
-    dl.add_circle(c, radius, white, 64, 2.0)
-    for i, name in enumerate("NESW"):
-        a = math.radians(i * 90 - heading)
-        dl.add_text(V2(c.x + math.sin(a) * (radius - 14) - 4, c.y - math.cos(a) * (radius - 14) - 7), white, name)
-    dl.add_line(V2(c.x, c.y - radius + 2), V2(c.x, c.y - radius + 20), imgui.get_color_u32(V4(1, 0.5, 0, 1)), 3.0)
-    imgui.dummy(V2(2 * radius + 20, 2 * radius + 20))
-'''
-
-EXAMPLES["Drawing"] = '''\
-# The window's draw list: shapes animated with time.time().
-TITLE = "Drawing"
-
-
-def enable():
-    state.default(count=12, size=10.0, color=[0.3, 0.7, 1.0])
-
-
-def draw(windowID, refCon):
-    _, state.count = imgui.slider_int("dots", state.count, 1, 60)
-    _, state.size = imgui.slider_float("size", state.size, 2.0, 30.0)
-    _, state.color = imgui.color_edit3("color", state.color)
-    avail = imgui.get_content_region_avail()
-    p = imgui.get_cursor_screen_pos()
-    w, h = max(avail.x, 50), max(avail.y, 50)
-    dl = imgui.get_window_draw_list()
-    dl.add_rect_filled(p, V2(p.x + w, p.y + h), imgui.get_color_u32(V4(0.08, 0.08, 0.1, 1)), 6.0)
-    t = time.time()
-    r, g, b = state.color
-    for i in range(state.count):
-        a = t + i * 2 * math.pi / state.count
-        x = p.x + w / 2 + math.cos(a) * w * 0.35
-        y = p.y + h / 2 + math.sin(2 * a) * h * 0.3
-        fade = 0.4 + 0.6 * i / state.count
-        dl.add_circle_filled(V2(x, y), state.size, imgui.get_color_u32(V4(r * fade, g * fade, b * fade, 1)))
-    imgui.dummy(V2(w, h))
-'''
-
-EXAMPLES["ImGee widgets"] = '''\
-# ImGee: knobs, toggles and Markdown (imgee.widgets, imgee.markdown).
-TITLE = "ImGee widgets"
-
-
-def enable():
-    state.default(volume=0.6, heading=180.0, lights=False)
-
-
-def draw(windowID, refCon):
-    markdown.text_wrapped("**ImGee** widgets. *Double-click* a knob to reset it; the wheel turns it too.")
-    _, state.volume = widgets.knob_percent("Volume", state.volume, 0.6)
-    imgui.same_line()
-    _, state.heading = widgets.knob_with_reset("HDG", state.heading, 180.0, 0.0, 359.0, "%.0f")
-    _, state.lights = widgets.toggle_button("Landing lights", state.lights)
-    markdown.text(f"<badge>{'ON' if state.lights else 'OFF'}</badge> volume **{state.volume:.0%}**, "
-                  f"heading `{state.heading:03.0f}`")
-'''
-
-EXAMPLES["Flight loop"] = '''\
-# enable() / disable(): what the code registers with X-Plane -- here a flight loop -- is registered in enable() and
-# unregistered in disable(), as a plugin does in XPluginEnable / XPluginDisable. Without disable(), every apply
-# would add another flight loop, the old ones still calling the replaced code. (Apply a few times, or Reset state:
-# still one loop. Without X-Plane -- imgui_standalone -- flight loops don't run: the count stays 0.)
-TITLE = "Flight loop"
-
-
-def enable():
-    state.calls = 0
-    state.loop = xp.createFlightLoop(count)
-    xp.scheduleFlightLoop(state.loop, -1)            # call it next frame
-
-
-def count(since, elapsed, counter, refCon):
-    state.calls += 1
-    return -1                                        # ... and the frame after that
-
-
-def disable():
-    if state.loop is not None:
-        xp.destroyFlightLoop(state.loop)
-    state.loop = None
-
-
-def draw(windowID, refCon):
-    imgui.text(f"flight loop calls: {state.calls}")
-    imgui.text_wrapped("enable() created it; disable() destroys it: apply again, or Reset state -- still one loop.")
-'''
-
-EXAMPLES["Method-style"] = '''\
-# Method-style: enable / draw / disable written as they would be as methods of a plugin's class, so the code moves
-# between the two almost unchanged. `self` is `state` (kept across applies): self.clicks here is state.clicks.
-TITLE = "Method-style"
-
-
-def enable(self):
-    self.default(clicks=0, speed=1.0)
-
-
-def draw(self, windowID, refCon):
-    imgui.text(f"window {windowID}, refCon {refCon!r}")
-    if imgui.button(f"Clicked {self.clicks} times"):
-        self.clicks += 1
-    _, self.speed = imgui.slider_float("speed", self.speed, 0.0, 5.0)
-    imgui.progress_bar(0.5 + 0.5 * math.sin(time.time() * self.speed), V2(-1, 0))
-
-
-def disable(self):
-    print(f"disable: clicked {self.clicks} times")
-'''
-
-EXAMPLES["Errors and recovery"] = '''\
-# What happens on errors:
-#  - a syntax error, or an exception while the module runs: the last good code keeps running
-#  - an exception in draw(): draw() pauses, the display shows the traceback and a Retry button
-#  - an unbalanced push/pop or begin/end: ImGui's stacks are recovered after each draw()
-TITLE = "Errors and recovery"
-
-
-def draw(windowID, refCon):
-    imgui.push_style_color(imgui.Col_.text, imgui.get_color_u32(V4(1, 0.5, 0.5, 1)))
-    imgui.text("This push_style_color() is never popped: it is recovered after draw().")
-    imgui.begin_group()
-    imgui.text("Nor is this begin_group() ended.")
-    if imgui.button("Raise an exception"):
-        raise ValueError("raised on purpose -- fix it, or press Retry")
-'''
-
-DEFAULT_EXAMPLE = "Hello"
+from .canvas import RED, ROBOTO, V2, V4, Canvas, ImguiSandbox
+from .panel_canvas import CountingXP
 
 
 class ImguiCanvas(Canvas):
@@ -220,25 +44,101 @@ class ImguiCanvas(Canvas):
     SLUG = "imgui-canvas"
     SKETCH_SUBDIR = "XPPython3_Canvas"      # (the folder of the Canvas this was: its sketches carry on)
     SKETCH_ENV = "CANVAS_DIR"
-    EXAMPLES = EXAMPLES
-    DEFAULT_EXAMPLE = DEFAULT_EXAMPLE
+    EXAMPLES_SUBDIR = "imgui"         # the Examples menu: examples/imgui/*.py
+    AFTER_HOOK = "drawAfter"          # as an xp_imgui.Window's drawAfter: panel graphics over the ImGui window
     UNBALANCED = "ImGui calls"
-    INJECTED = {"imgui", "imgee", "widgets", "markdown", "badges", "icons", "tooltip", "typography", "xp",
+    INJECTED = {"imgui", "imgee", "markdown", "timed_tooltip", "xp",
                 "V2", "V4"}
-    HINTS_NAMES = ("Both know the code's own names (`imgui`, `xp`, `state`, ...), what the running code defines, "
-                   "and the names in the editor's text. Local variables complete by name, but not their attributes "
-                   "(`dl.` after `dl = imgui.get_window_draw_list()`): they only exist while `draw()` runs.")
+    HINTS_NAMES = ""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self.xp = CountingXP()                  # (drawAfter()'s panel graphics pushes: popped after it)
+        self.imgui_sandbox = ImguiSandbox()     # drawAfter()'s ImGui calls: harmless, then an error
+        self.after_warning: Optional[str] = None   # drawAfter() left panel graphics pushed (reported once)
+        self.font: Any = None                   # STATE.font, WHITE, BLACK: as Panel Canvas's (see seed_state())
+        try:
+            self.font = xp.createFont(xp.CharSetASCII)
+            if self.font is not None:
+                xp.fontAddFace(self.font, ROBOTO)
+        except Exception:  # pylint: disable=broad-except
+            self.font = None                    # (no panel graphics fonts: STATE.font is None)
+        self.white = xp.makeColor(1.0, 1.0, 1.0, 1.0)
+        self.black = xp.makeColor(0.0, 0.0, 0.0, 1.0)
+        super().__init__(*args, **kwargs)
 
     def namespace(self) -> dict:
         ns = super().namespace()
-        ns.update({"imgui": imgui, "imgee": imgee, "widgets": widgets, "markdown": markdown, "badges": badges,
-                   "icons": icons, "tooltip": tooltip, "typography": typography, "xp": xp, "V2": V2, "V4": V4})
+        ns.update({"imgui": imgui, "imgee": imgee, "markdown": markdown, "timed_tooltip": timed_tooltip,
+                   "xp": self.xp, "V2": V2, "V4": V4})
         return ns
+
+    def seed_state(self) -> None:
+        """drawAfter()'s panel graphics: the same font and colors as Panel Canvas's STATE."""
+        self.state.font = self.font
+        self.state.WHITE = self.white
+        self.state.BLACK = self.black
+
+    def cleanup(self) -> None:
+        super().cleanup()
+        self.imgui_sandbox.destroy()
+        if self.font is not None:
+            try:
+                xp.destroyFont(self.font)
+            except Exception:  # pylint: disable=broad-except
+                pass
+            self.font = None
+
+    # ---- drawAfter: panel graphics over the ImGui window ------------------------------
+
+    def display_draw_after(self, windowID: Any = None, _refCon: Any = None) -> None:
+        """The display window's drawAfter (installed by display_draw()): the code's drawAfter(), if it has one,
+        after ImGui has drawn the window -- with TRANSLATE / SCALE, as Panel Canvas's draw()."""
+        if self.after_fn is None or self.draw_error is not None or self.draw_fn is None:
+            return
+        geometry = xp.getWindowGeometry(windowID) if windowID is not None else None
+        if not geometry:
+            return
+        left, top, right, bottom = geometry
+        translate, scale = self.draw_transform(float(right - left), float(top - bottom))
+        transformed = translate or scale is not None
+        if transformed:
+            xp.transformPush()                       # (xp's own: not counted as the code's)
+            xp.transformTranslate(left, bottom)      # TRANSLATE: (0, 0) at the bottom-left ...
+            if scale is not None:
+                xp.transformScale(*scale)            # SCALE: ... and a WIDTH x HEIGHT window's coordinates
+            if not translate:
+                xp.transformTranslate(-left, -bottom)
+        self.xp.reset()
+        try:
+            with self.imgui_sandbox:
+                self.call_after(windowID)
+            if self.imgui_sandbox.used:
+                raise RuntimeError("drawAfter() called ImGui: ImGui's frame is over by now (draw ImGui in draw())")
+        except Exception as e:  # pylint: disable=broad-except
+            text, line = self.user_traceback(e, self.running_file or "")
+            where = f", line {line}" if line is not None else ""
+            self.draw_error = text
+            self.draw_error_status = (f"drawAfter() raised{where}: {type(e).__name__}: {e} -- paused\n{text}", line)
+            self.set_error(*self.draw_error_status)
+        finally:
+            unbalanced = self.xp.recover()
+            msg = ("drawAfter() left unbalanced (recovered): " + ", ".join(unbalanced)) if unbalanced else None
+            if msg != self.after_warning:
+                self.after_warning = msg
+                if msg:
+                    self.print_(msg)
+            if transformed:
+                xp.transformPop()
 
     # ---- the display window ---------------------------------------------------------
 
     def display_draw(self, windowID: Any = None, refCon: Any = None) -> None:
         clipboard.use_system()                               # (the code's text fields: the system clipboard)
+        win = self.display_win                               # (its drawAfter: ours, which runs the code's)
+        if win is not None and getattr(win, "getDrawAfter", None) is not None and win.getDrawAfter() is None:
+            win.setDrawAfter(self.display_draw_after)
+        self.keep_aspect(windowID)                           # SCALE: WIDTH : HEIGHT, however it is resized
+        self.content_scale(windowID)
         io = imgui.get_io()
         io.config_error_recovery_enable_assert = False       # ImGui's recoverable errors: recover, don't raise
         if self.draw_error is not None:
@@ -265,6 +165,20 @@ class ImguiCanvas(Canvas):
             self.unbalanced(saved, after)
             imgui.internal.error_recovery_try_to_recover_state(saved)
             io.config_error_recovery_enable_tooltip = io.config_error_recovery_enable_debug_log = True
+
+    def content_scale(self, windowID: Any) -> None:
+        """SCALE: ImGui too, not only drawAfter() -- it lays out in a WIDTH x HEIGHT window, stretched to fill
+        the display (Window.setContentScale()), as Panel Canvas's draw() is. Unscaled while paused (the
+        traceback) or with nothing running. Takes effect from the next frame (this one's layout is under way)."""
+        win = self.display_win
+        if win is None or getattr(win, "setContentScale", None) is None:   # (e.g. tools/standalone.py's)
+            return
+        scale = None
+        geometry = xp.getWindowGeometry(windowID) if windowID is not None else None
+        if geometry and self.draw_fn is not None and self.draw_error is None:
+            left, top, right, bottom = geometry
+            _, scale = self.draw_transform(float(right - left), float(top - bottom))
+        win.setContentScale(*(scale or (1.0, 1.0)))
 
     STACKS = (("window", "begin/end"), ("id", "push_id/pop_id"), ("tree", "tree_node/tree_pop"),
               ("color", "push_style_color/pop_style_color"), ("style_var", "push_style_var/pop_style_var"),

@@ -6,7 +6,7 @@ points the current context's clipboard at the system's (XPPython3.utils.paste), 
 across windows and applications (on every platform: utils.paste covers macOS, Windows and Linux).
 """
 from XPPython3.utils import paste
-from XPPython3.xp_imgui import imgui
+from imgui_bundle import imgui
 
 UNDO_KEY = 0x20000A    # stb_textedit's STB_TEXTEDIT_K_UNDO, for imgui.internal.InputTextState.on_key_pressed()
 

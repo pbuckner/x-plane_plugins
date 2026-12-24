@@ -10,7 +10,7 @@ from XPPython3.xp_typing import XPLMFlightLoopID
 
 # ImGui and ImGee, for xp_imgui windows: the imgee package, which requires the one imgui-bundle release it is built
 # for (pip installs both). An exact version: test a new one in X-Plane before requiring it here.
-IMGEE = 'imgee==1.7.1.2'
+IMGEE = 'imgee==1.7.1.3'
 # The platforms imgee (and imgui-bundle) have ready-made wheels for. Elsewhere (an Intel Mac, X-Plane under Rosetta,
 # macOS before 14, an old Linux) there is nothing to install -- and a failure would stop the other packages too:
 # they are all installed by one pip command.

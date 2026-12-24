@@ -19,6 +19,9 @@ from XPPython3 import xp
 
 from ._binding import BUNDLE, FLT_MAX
 
+# imgui-bundle's Font Awesome 6 (assets/fonts), merged into the default and role fonts: see merge_font_awesome()
+FONT_AWESOME = "Font_Awesome_6_Free-Solid-900.otf"
+
 # xp.VK_* name -> imgui.Key attribute. Same set pyimgui's key_map covered.
 _KEY_NAMES = {
     'VK_TAB': 'tab', 'VK_LEFT': 'left_arrow', 'VK_RIGHT': 'right_arrow',
@@ -134,25 +137,40 @@ class BundleAdapter:
     def load_font(self, io: Any, path: str, size: float) -> None:
         """Make `path` the default font. Must run before the first frame so it is
         the first font in the atlas. Glyphs are baked on demand (ImGui 1.92+), so no
-        glyph ranges are needed: Greek, accents, arrows etc. just work if the font has them."""
+        glyph ranges are needed: Greek, accents, arrows etc. just work if the font has them. Font Awesome's
+        icons are merged in (their code points are private: they never replace one of the font's own glyphs)."""
         font = io.fonts.add_font_from_file_ttf(path, size)
         if font is None:
             raise RuntimeError("add_font_from_file_ttf failed")
+        self.merge_font_awesome(io, size)
+
+    def merge_font_awesome(self, io: Any, size: float) -> None:
+        """Merge imgui-bundle's Font Awesome 6 (Free, Solid) into the font just added, so its icons draw in any
+        text: imgui.text(f"{fa.ICON_FA_GEAR} Settings") with `from imgui_bundle import icons_fontawesome_6 as fa`.
+        Glyphs are baked on demand (ImGui 1.92+): unused icons cost nothing. Skipped if the font is missing."""
+        bundle = sys.modules.get("imgui_bundle")
+        if bundle is None or not getattr(bundle, "__file__", None):
+            return
+        path = os.path.join(os.path.dirname(bundle.__file__), "assets", "fonts", FONT_AWESOME)
+        if os.path.exists(path):
+            cfg = self.imgui.ImFontConfig()
+            cfg.merge_mode = True
+            io.fonts.add_font_from_file_ttf(path, size, cfg)
 
     def load_default_font(self, io: Any, size: float) -> None:
         """The default font when none is given: ImGee's Roboto (imgee.FONT_DIR), with X-Plane's DejaVuSans
-        merged in, if X-Plane has it, for what Roboto lacks (arrows, most symbols). Without imgee (a "bundle"
-        window needs no imgee): DejaVuSans alone."""
+        merged in, if X-Plane has it, for what Roboto lacks (arrows, most symbols); Font Awesome's icons come with
+        load_font(). Without imgee (a "bundle" window needs no imgee): DejaVuSans alone."""
         imgee = self.import_imgee()
         if imgee is not None:
             self.load_font(io, os.path.join(imgee.FONT_DIR, "Roboto-Regular.ttf"), size)
         try:
-            dejavu = os.path.join(xp.getSystemPath(), "Resources", "fonts", "DejaVuSans.ttf")
+            dejavu: Optional[str] = os.path.join(xp.getSystemPath(), "Resources", "fonts", "DejaVuSans.ttf")
         except Exception:  # pylint: disable=broad-except
-            return                                   # (no X-Plane: Roboto alone)
-        if imgee is None:
+            dejavu = None                            # (no X-Plane: Roboto alone)
+        if dejavu is not None and imgee is None:
             self.load_font(io, dejavu, size)
-        elif os.path.exists(dejavu):
+        elif dejavu is not None and os.path.exists(dejavu):
             cfg = self.imgui.ImFontConfig()
             cfg.merge_mode = True
             io.fonts.add_font_from_file_ttf(dejavu, size, cfg)
@@ -160,7 +178,8 @@ class BundleAdapter:
     def set_font_roles(self, io: Any, size: float) -> None:
         """Markdown's bold, italic, bold-italic and code fonts -- ImGee's font roles, one set per context --
         from ImGee's Roboto set. Without them Markdown draws **bold** in the body font and *italic* greyed
-        out. A plugin can replace any of them: imgee.set_font_role(role, font)."""
+        out. Each gets Font Awesome's icons merged in too (so an icon inside **bold** or `code` still draws).
+        A plugin can replace any of them: imgee.set_font_role(role, font)."""
         imgee = self.import_imgee()                         # (lazy: the context must be current)
         if imgee is None:
             return
@@ -171,6 +190,7 @@ class BundleAdapter:
             if os.path.exists(path):
                 font = io.fonts.add_font_from_file_ttf(path, size)
                 if font is not None:
+                    self.merge_font_awesome(io, size)
                     set_font_role(role, font)
 
     # ---- frame ---------------------------------------------------------------

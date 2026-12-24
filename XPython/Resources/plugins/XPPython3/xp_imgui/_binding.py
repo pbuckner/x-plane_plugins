@@ -39,6 +39,4 @@ def resolve_binding(binding: Union[str, ModuleType, None] = None) -> str:
         raise ValueError(f"binding module {name!r} is not imgui (pyimgui) or imgui_bundle.imgui")
     if binding in _VALID:
         return binding
-    if binding == "xppython3":
-        raise ValueError('binding="xppython3" has been replaced by binding="bundle" (the same ImGui and imgee)')
     raise ValueError(f"binding must be one of {_VALID}, an imgui module, or None; not {binding!r}")

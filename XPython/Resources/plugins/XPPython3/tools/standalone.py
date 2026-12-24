@@ -33,8 +33,8 @@ Options:
 
 It runs under XPPython3's own Python (Resources/plugins/XPPython3/mac_x64/python3.12/...), so it sees the
 modules installed with XPPython3 (PyOpenGL, Pillow ...); started with another Python it re-executes itself
-under that one. The window comes from GLFW, through the libglfw that the glfw package ships (pip install glfw,
-into XPPython3's Python).
+under that one. The window comes from GLFW, through the libglfw that imgui-bundle ships (the same one its
+own code uses, so only one GLFW is loaded).
 
 X-Plane itself is replaced by a small fake `xp` module: the window's geometry, textures, graphics state,
 panel-graphics transforms and drawCalls are real (OpenGL); everything else (commands, menus, datarefs,

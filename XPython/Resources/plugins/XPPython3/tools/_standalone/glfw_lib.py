@@ -1,20 +1,17 @@
-"""GLFW, through ctypes on the libglfw that the `glfw` package (pyGLFW) ships."""
+"""GLFW, through ctypes on the libglfw that imgui-bundle ships (the one its native module uses)."""
 import ctypes
 import os
 import sys
 from typing import Any, Callable
 
 def _load_glfw() -> ctypes.CDLL:
-    """Our own handle on pyGLFW's libglfw (its own bindings are not used: ours are below)."""
-    try:
-        import glfw.library                              # pylint: disable=import-outside-toplevel
-    except ImportError as e:
-        raise SystemExit("standalone.py needs the glfw package (its libglfw): "
-                         f"{sys.executable} -m pip install glfw") from e
-    lib = getattr(glfw.library, "glfw", None)            # (the library pyGLFW chose for this platform)
-    path = getattr(lib, "_name", None)
+    """imgui-bundle's own libglfw, the one its native module uses: loading a second copy (e.g. the glfw
+    package's) makes macOS warn "Class GLFW... is implemented in both", and gives two separate GLFW states.
+    Importing imgui_bundle sets PYGLFW_LIBRARY to it."""
+    import imgui_bundle                                  # pylint: disable=import-outside-toplevel,unused-import
+    path = os.environ.get("PYGLFW_LIBRARY")
     if not path or not os.path.exists(path):
-        raise RuntimeError(f"the glfw package found no libglfw ({path!r})")
+        raise RuntimeError(f"imgui_bundle found no libglfw (PYGLFW_LIBRARY={path!r})")
     return ctypes.CDLL(path)
 
 

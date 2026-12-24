@@ -30,44 +30,14 @@ deleted, so there is nothing for your plugin to clean up.
 .. tip:: To see every feature live, call :func:`show_imgee_demo_content` in a window, or paste
          ImGee code into the :doc:`ImGui Canvas </development/devel_canvas>`, which imports ``imgee`` for you.
 
-Names
------
-
-ImGee is C++: its functions are in Dear ImGui's ``ImGui::`` namespace. XPPython3's bindings are made from ImGee's
-headers, and follow them closely:
-
-* **One module**, as in C++: ``ImGui::Knob`` is ``imgee.knob``. ImGee's two sub-namespaces are sub-modules:
-  ``ImGui::TimedTooltip::Text`` is ``imgee.timed_tooltip.text``, ``ImGui::Markdown::Text`` is
-  ``imgee.markdown.text`` (also ``imgee.md.text``, as C++'s ``ImGui::MD``).
-
-* **snake_case names**: ``ToggleButton`` is ``toggle_button``, ``TextMDLink`` is ``text_md_link``,
-  ``OpenURL`` is ``open_url``. Parameters too: ``imageName`` is ``image_name``. Arguments are in C++'s order.
-
-* **Every C++ alias** is there too: ``activity_spinner`` is ``spinner``, ``text_markdown`` is ``text_md`` -- except
-  for the merged controls below.
-
-* **Merged controls**: a mouse-wheel slider, drag, combo or knob and its C++ ``...WithReset`` twin are one function,
-  :func:`slider`, :func:`slider_int`, :func:`slider_percent`, :func:`drag`, :func:`drag_int`, :func:`combo` and
-  :func:`knob`: give *v_default* (*default_item*) for the reset button, leave it None for none.
-
-* **float and int**: where C++ overloads a widget for ``float`` and ``int`` values, Python has two names, as
-  ``imgui.slider_float`` and ``imgui.slider_int`` do: :func:`slider` and :func:`slider_int`.
-  A ``bool`` value takes an ``int`` too, by its truth: :func:`toggle_button` has no ``_int`` twin.
-
-* **Sizes** default to ``None``: the widget decides, from its text or font, the space available, or an image's own
-  size. Pass ``(w, h)`` to choose; 0 on one axis leaves just that axis to the widget, as in C++.
-
-* **Other overloads** keep the one name, and are chosen by the arguments' types, as listed for each function: for
-  example :func:`badge` takes a :class:`BadgeVariant` or a color.
-
-The pages follow ImGee's headers:
+The following documentation pages follow ImGee's headers:
 
 * :doc:`imgee_themes`: Curated color themes (Charcoal, Rusty, Paper Light), and a theme shared by several windows.
 
 * :doc:`imgee_widgets`: Toggle switches, sliders and drags with a reset button, knobs, mouse-wheel helpers,
   spinners and countdown dials, links, popups and menu strips, copy buttons and file dialogs.
 
-* :doc:`imgee_badges`: Badges, pills, tags and keyboard key caps.
+* :doc:`imgee_badges`: Badges, pills and keyboard key caps.
 
 * :doc:`imgee_icons`: Procedural vector icons, and buttons which use them.
 
@@ -90,12 +60,11 @@ Conventions
 **Value widgets return a tuple** ``(changed, value)``
 +++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-  As XPPython3's ``imgui`` does: pass in the current value,
-  and keep the returned one::
+  Similar to other ``imgui`` functions, we pass, and return, the current value of the widget::
 
     changed, self.gain = imgee.knob("Gain", self.gain)
 
-  Where C++ reports more, an ``_ex`` function returns the extras and the plain one does not: :func:`knob_ex`,
+  Where C++ returns more parameters, an ``_ex`` function returns the extras and the plain one does not: :func:`knob_ex`,
   :func:`toggle_buttons_ex`.
 
 
@@ -103,36 +72,38 @@ Conventions
 +++++++++++++++++
 
   Controls given a *v_default* (:func:`slider`, :func:`combo`, :func:`knob`, ...) show a reset button, which also
-  restores: clicking reset sets the default, and clicking again goes back to the previous value. One-click A/B
-  comparison. ImGee remembers that value for you, per window title and label, until X-Plane quits.
+  restore a previous value: clicking reset sets the default, and clicking again returns to the previous value.
+  ImGee remembers that value for you, per window title and label, until X-Plane quits::
 
-  .. code::
-
-     changed, self.trim = imgee.slider("Trim", self.trim, -1.0, 1.0, v_default=0.0)
+    changed, self.trim = imgee.slider("Trim", self.trim, -1.0, 1.0, v_default=0.0)
 
 .. _imgee-color:
 
 **Color**
 +++++++++
 
-  May be an ``imgui.ImVec4``, a tuple ``(r, g, b)`` or ``(r, g, b, a)`` of floats in the range
-  [0..1], or a packed ``int`` as returned by ``imgui.get_color_u32()`` or ``xp.makeColor()``. Where a color is
-  optional, None means the theme's.
+  Colors can be specific any of multiple ways
+
+  * :class:`imgui.ImVec4`,
+  * a tuple ``(r, g, b)`` or ``(r, g, b, a)`` of floats in the range [0..1],
+  * or a packed ``int`` as returned by :func:`imgui.get_color_u32` or :func:`xp.makeColor`.
+
+  Where a color is optional, None usually means use the theme's.
 
 **Sizes and positions**
 +++++++++++++++++++++++
 
-  May be an ``imgui.ImVec2`` or a ``(x, y)`` tuple. A size defaults to None: the widget decides
+  May be an :class:`imgui.ImVec2` or a ``(x, y)`` tuple. A size defaults to None: the widget decides
   (from its text or font, the space available, or an image's own size). 0 on one axis leaves just that
   axis to the widget.
 
 **Ids**
 +++++++
 
-  May be a ``str`` (hashed in the current ImGui window, as ``imgui.push_id`` does) and, where listed as
-  ``str | int``, an ``int`` ImGuiID such as ``imgui.get_id("...")`` returns.
+  May be a ``str`` (hashed in the current ImGui window, as :func:`imgui.push_id` does) and, where listed as
+  ``str | int``, an ``int`` ImGuiID such as :func:`imgui.get_id("...")<imgui.get_id>` returns.
 
-  A widget's *label* is also its id, as in ImGui: ``"Gain##left"`` shows ``Gain`` with id ``Gain##left``
+  An ImGee widget's *label* is also its id, as in ImGui: ``"Gain##left"`` shows ``Gain`` with id ``Gain##left``
   (two widgets can share a visible label); ``"{v:.1f} dB###gain"`` shows the value with id ``gain`` only.
   Use ``###`` whenever a label shows a changing value: ImGee remembers state by id -- a mouse-wheel gesture,
   a reset button's restore value, a pinned tooltip -- and a changing id loses it (``##`` does not help: the
@@ -142,25 +113,31 @@ Conventions
 ++++++++
 
   Where C++ takes printf-style arguments, Python takes the finished ``str`` (use an f-string). A
-  widget's *format* -- how a slider displays its value, e.g. ``"%.1f ft"`` -- is passed to ImGui as is.
+  widget's *format* is used to alter its display based on the widget's value.
+  For example, :func:`slider(..., format="%.1f ft")<slider>` would display its value as "1.1 ft", "3.0 ft", etc.
 
 **Tooltips and similar**
 ++++++++++++++++++++++++
   "For the preceding item" functions attach to the ImGui item drawn just before them, as
-  ``imgui.is_item_hovered()`` does.
+  :func:`imgui.is_item_hovered` does.
 
 **Mouse wheel**
 +++++++++++++++
 
   Most ImGee controls also respond to the mouse wheel while hovered. Hold :kbd:`Shift`
   (or :kbd:`Option`) for fine steps, :kbd:`Ctrl` (or :kbd:`Cmd`) for coarse steps. Inside a window which
-  scrolls, the wheel scrolls instead (see :func:`set_mouse_wheel_auto_defeat`).
+  scrolls, the wheel scrolls the widget instead (see :func:`set_mouse_wheel_auto_defeat`) when hovered.
 
 **Settings are global**
 +++++++++++++++++++++++
 
-  Functions named ``set_default_...`` (and :func:`set_dynamic_cursors_enabled`) affect
-  every window of every plugin, as in C++.
+  Some *settings* functions affect every window of *every plugin*, as in C++.
+
+  .. caution:: Refrain from using these global settings: a change made by one plugin alters the behavior of
+     every other plugin's windows. Use per-widget settings where possible. The global settings are the
+     ``set_default_...`` functions, :func:`set_dynamic_cursors_enabled`, :func:`set_reset_button_undo_enabled`,
+     :func:`set_mouse_wheel_auto_defeat`, :func:`set_wheel_gesture_lock_cooldown` and
+     :func:`set_discrete_wheel_min_interval`.
 
 **Structs**
 +++++++++++
@@ -188,6 +165,9 @@ Package Members
    and sliders. This turns that on or off for *every* window: it is one global switch, not per window.
 
    (A window shows these cursors only while its own cursor handling is on; see :meth:`xp_imgui.Window.setCursorHandling`.)
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 .. py:function:: get_dynamic_cursors_enabled() -> bool
 

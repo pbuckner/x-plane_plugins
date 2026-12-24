@@ -20,20 +20,25 @@ The two versions are superficially similar [#Example]_, but the older 'pyimgui' 
 stopped development with v1.82 ImGui source, and is not getting any improvements.
 The 'bundle' version is actively maintained by the `imgui_bundle repository
 <https://github.com/pthom/imgui_bundle>`_ and kept up-to-date with respect to the main source repository.
+(As of 2026, imgui-bundle python module tracks ImGui C++ v1.93.)
 
   It is our intent to deprecate use of the 'pyimgui' module in favor of the actively updated 'bundle'
   version, likely when X-Plane moves past v12. For this reason, *all* code examples will
   use the new 'bundle' version.
 
-The new version tracks ImGui v1.93 and is documented `online <https://imgui-bundle.pages.dev/doc/api/imgui/>`_.
-XPPython3 installs it into its Python the first time it runs, together with the ``imgee`` package
+XPPython3 installs ``imgui-bundle`` first time it runs, together with the ``imgee`` package
 (``import imgee``), which adds ImGee's widgets: see :mod:`imgee`. Both are available for Windows x64, Linux x64,
 and macOS 14 or later on Apple Silicon. The whole imgui-bundle is installed, so its other libraries (ImPlot ...)
 can be used in your windows too.
 
-If you're not familiar with **ImGui**, read about the C++ library, and discover the resource provided by
-`ImGui Playground <https://imgui-bundle.pages.dev/playground/>`_ and
-the interactive manual at `ImGui Explorer <https://pthom.github.io/imgui_explorer/?lib=imgui&lang=python>`_.
+If you're not familiar with **ImGui**, read about the C++ library, and discover the resource provided by:
+
+
+.. rst-class:: compact
+
+* `ImGui Playground <https://imgui-bundle.pages.dev/playground/>`_
+* `ImGui Explorer <https://pthom.github.io/imgui_explorer/?lib=imgui&lang=python>`_ and interactive manual
+* `ImGui Python API <https://imgui-bundle.pages.dev/doc/api/imgui/>`_  
 
 .. note:: Earlier versions of XPPython3 provided a developer version of python imgui wrapper
           as part of standard XPPython3 installation in XPPython3/imgui folder. This is no longer
@@ -80,7 +85,6 @@ ImGui related pages:
 
    imgui_plugin
    imgui_avionics
-   imgui_types
    imgui_advanced
    
 

@@ -87,7 +87,7 @@ Functions
 
     >>> mapRef = xp.createMapDisplay()
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMCreateMapDisplay>`__ :index:`XPLMCreateMapDisplay`
+    :c:func:`Official SDK <XPLMCreateMapDisplay>` :index:`XPLMCreateMapDisplay`
 
 .. py:function:: destroyMapDisplay(map) -> None
 
@@ -98,7 +98,7 @@ Functions
 
     >>> xp.destroyMapDisplay(mapRef)
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDestroyMapDisplay>`__ :index:`XPLMDestroyMapDisplay`
+    :c:func:`Official SDK <XPLMDestroyMapDisplay>` :index:`XPLMDestroyMapDisplay`
 
 .. py:function:: mapDisplayDrawIn(map, layers, left, top, right, bottom, dataOverrides=None) -> None
 
@@ -182,7 +182,7 @@ Functions
     .. warning:: You cannot use :func:`mapDisplayDrawIn` in an active rotation transformation (:func:`transformRotate`),
                  even if rotation is 0. You may use scale or translation transformations.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMapDisplayDrawIn>`__ :index:`XPLMMapDisplayDrawIn`
+    :c:func:`Official SDK <XPLMMapDisplayDrawIn>` :index:`XPLMMapDisplayDrawIn`
 
 .. py:function:: mapDisplayGetTerrainAltitudes(map) -> Tuple[float, float]
 
@@ -211,7 +211,7 @@ Functions
        min: 400.0, max: 6961.832
        min: 400.0, max: 6961.832
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMapDisplayGetTerrainAltitudes>`__ :index:`XPLMMapDisplayGetTerrainAltitudes`
+    :c:func:`Official SDK <XPLMMapDisplayGetTerrainAltitudes>` :index:`XPLMMapDisplayGetTerrainAltitudes`
 
 Projection
 ----------
@@ -273,7 +273,7 @@ on top. Nothing needs to be cached between frames.
     This does not have to be called within a draw callback, but the map (XPLMMapDisplayRef) must
     already be created.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMapDisplayProject>`__ :index:`XPLMMapDisplayProject`
+    :c:func:`Official SDK <XPLMMapDisplayProject>` :index:`XPLMMapDisplayProject`
 
 .. py:function:: mapDisplayUnproject(map, layers, left, top, right, bottom, x, y, dataOverrides=None) -> Tuple[float, float]
 
@@ -310,7 +310,7 @@ on top. Nothing needs to be cached between frames.
     This does not have to be called within a draw callback, but the map (XPLMMapDisplayRef) must
     already be created.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMapDisplayUnproject>`__ :index:`XPLMMapDisplayUnproject`
+    :c:func:`Official SDK <XPLMMapDisplayUnproject>` :index:`XPLMMapDisplayUnproject`
 
 .. py:function:: mapDisplayScaleMeter(map, layers, left, top, right, bottom, x, y, dataOverrides=None) -> float
 
@@ -337,7 +337,7 @@ on top. Nothing needs to be cached between frames.
     >>> xp.mapDisplayScaleMeter(mapRef, xp.Map_Topo, 0, 200, 300, 0, x, y)
     0.0027
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMapDisplayScaleMeter>`__ :index:`XPLMMapDisplayScaleMeter`
+    :c:func:`Official SDK <XPLMMapDisplayScaleMeter>` :index:`XPLMMapDisplayScaleMeter`
 
 .. py:function:: mapDisplayGetNorthHeading(map, layers, left, top, right, bottom, x, y, dataOverrides=None) -> float
 
@@ -370,7 +370,7 @@ on top. Nothing needs to be cached between frames.
     >>> xp.mapDisplayGetNorthHeading(mapRef, xp.Map_Topo, 0, 200, 300, 0, x, y)
     179.4768
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMapDisplayGetNorthHeading>`__ :index:`XPLMMapDisplayGetNorthHeading`
+    :c:func:`Official SDK <XPLMMapDisplayGetNorthHeading>` :index:`XPLMMapDisplayGetNorthHeading`
 
 Constants
 ---------
@@ -388,7 +388,7 @@ Layers enabled on a map display, combined with bitwise OR.
    .. image:: /images/panel_map_nexrad.png
               :width: 400px
 
-   NEXRAD weather. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_Nexrad>`__: :index:`xplm_Map_Nexrad`
+   NEXRAD weather. :c:enumerator:`Official SDK <xplm_Map_Nexrad>`: :index:`xplm_Map_Nexrad`
 
 .. py:data:: Map_clouds
    :value: 2
@@ -398,7 +398,7 @@ Layers enabled on a map display, combined with bitwise OR.
 
    Grayscale cloud tops. Only one of :data:`Map_Nexrad`, :data:`Map_clouds`, or :data:`Map_color_IR`
    can be displayed at a time.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_clouds>`__: :index:`xplm_Map_clouds`
+   :c:enumerator:`Official SDK <xplm_Map_clouds>`: :index:`xplm_Map_clouds`
 
 .. py:data:: Map_color_IR
    :value: 4
@@ -407,7 +407,7 @@ Layers enabled on a map display, combined with bitwise OR.
               :width: 400px
 
    Infrared false-color cloud tops. Not recolorable using :ref:`color stripes <map_color_stripes>`.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_color_IR>`__: :index:`xplm_Map_color_IR`
+   :c:enumerator:`Official SDK <xplm_Map_color_IR>`: :index:`xplm_Map_color_IR`
 
 .. py:data:: Map_Topo
    :value: 8
@@ -415,7 +415,7 @@ Layers enabled on a map display, combined with bitwise OR.
    .. image:: /images/panel_map_topo.png
               :width: 400px
 
-   Topography. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_Topo>`__: :index:`xplm_Map_Topo`
+   Topography. :c:enumerator:`Official SDK <xplm_Map_Topo>`: :index:`xplm_Map_Topo`
 
 .. py:data:: Map_Terrain
    :value: 16
@@ -423,7 +423,7 @@ Layers enabled on a map display, combined with bitwise OR.
    .. image:: /images/panel_map_terrain.png
               :width: 400px
 
-   Terrain Warning. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_Terrain>`__: :index:`xplm_Map_Terrain`
+   Terrain Warning. :c:enumerator:`Official SDK <xplm_Map_Terrain>`: :index:`xplm_Map_Terrain`
 
 .. py:data:: Map_Water
    :value: 32
@@ -431,7 +431,7 @@ Layers enabled on a map display, combined with bitwise OR.
    .. image:: /images/panel_map_water.png
               :width: 400px
 
-   Water. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_Water>`__: :index:`xplm_Map_Water`
+   Water. :c:enumerator:`Official SDK <xplm_Map_Water>`: :index:`xplm_Map_Water`
 
 .. py:data:: Map_EGPWS
    :value: 64
@@ -441,7 +441,7 @@ Layers enabled on a map display, combined with bitwise OR.
    .. image:: /images/panel_map_egpws.png
               :width: 400px
 
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_EGPWS>`__: :index:`xplm_Map_EGPWS`
+   :c:enumerator:`Official SDK <xplm_Map_EGPWS>`: :index:`xplm_Map_EGPWS`
 
 .. py:data:: Map_raw_elev
    :value: 128
@@ -449,7 +449,7 @@ Layers enabled on a map display, combined with bitwise OR.
    .. image:: /images/panel_map_elev.png
               :width: 400px
 
-   Raw elevation. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_raw_elev>`__: :index:`xplm_Map_raw_elev`
+   Raw elevation. :c:enumerator:`Official SDK <xplm_Map_raw_elev>`: :index:`xplm_Map_raw_elev`
 
 .. py:data:: Map_safe_taxi
    :value: 256
@@ -458,7 +458,7 @@ Layers enabled on a map display, combined with bitwise OR.
               :width: 400px
 
    Airport runway and taxiway layouts.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Map_safe_taxi>`__: :index:`xplm_Map_safe_taxi`
+   :c:enumerator:`Official SDK <xplm_Map_safe_taxi>`: :index:`xplm_Map_safe_taxi`
 
 .. _XPLMEGPWSStyle:
 
@@ -474,13 +474,13 @@ How the EGPWS terrain layer is rendered, used in the *egpwsStyle* field of
    :value: 0
 
    Terrain drawn as small dithered blocks (common in most airliner avionics).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_EGPWS_Style_Blocky>`__: :index:`xplm_EGPWS_Style_Blocky`
+   :c:enumerator:`Official SDK <xplm_EGPWS_Style_Blocky>`: :index:`xplm_EGPWS_Style_Blocky`
 
 .. py:data:: EGPWS_Style_Smooth
    :value: 1
 
    Terrain contours drawn smooth and curved (common in modern avionics).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_EGPWS_Style_Smooth>`__: :index:`xplm_EGPWS_Style_Smooth`
+   :c:enumerator:`Official SDK <xplm_EGPWS_Style_Smooth>`: :index:`xplm_EGPWS_Style_Smooth`
 
 Types
 -----

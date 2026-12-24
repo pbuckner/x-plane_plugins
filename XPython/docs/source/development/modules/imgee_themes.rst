@@ -8,15 +8,12 @@ To use::
   import imgee
   from imgee import themes
 
-ImGee's own theme functions are in ``imgee`` (``imgee.style_colors_charcoal()``, ...). XPPython3 adds the
-``themes`` module: a numbered list of ImGee's and Dear ImGui's themes, and :class:`SharedTheme`.
-
-ImGee includes color themes designed for legible text and long sessions, along with Dear ImGui's own
-themes. A theme sets the colors (ImGui's *style*) of the current window when you apply it, so call these
+ImGee includes color themes to augment with Dear ImGui's own themes.
+A theme sets the colors (ImGui's *style*) of the current window when you apply it, so call these
 from that window's draw callback.
 
 Rather than applying a theme yourself, you will usually pass one to the window when you create it: see the *theme*
-parameter of :class:`xp_imgui.Window` and :meth:`xp_imgui.Window.setTheme`. The window then applies it, before its
+parameter of :class:`xp_imgui.Window` and :meth:`xp_imgui.Window.setTheme`. The window then applies it before its
 background is drawn. Additionally, you can pass a :class:`SharedTheme` object, which allows you to coordinate
 a group of windows to use the same theme.
 
@@ -31,7 +28,7 @@ Constants
      >>> themes.THEME_NAMES
      ['Charcoal (Default)', 'Rusty (Aviation)', 'ImGui Dark', 'ImGui Classic', 'ImGui Light', 'Paper Light']
 
-   An index into this list *not the string value* is what :func:`apply_theme`, :class:`SharedTheme` and a window's *theme* parameter take.
+   An index into this list, *not the string value*, is what :func:`apply_theme`, :class:`SharedTheme` and a window's *theme* parameter take.
 
 .. py:data:: THEME_TIPS
    :type: list[str]
@@ -41,6 +38,9 @@ Constants
 
      changed, idx = imgee.select_pulldown_md("##theme", idx, themes.THEME_NAMES, themes.THEME_TIPS)
      
+   .. image:: /images/imgee_themes.png
+      :scale: 50%
+
 Functions
 ---------
 
@@ -49,38 +49,6 @@ Functions
    :param int idx: Index into :data:`THEME_NAMES`
 
    Apply the theme to the current window.
-
-.. py:currentmodule:: imgee
-
-ImGee's themes, in ``imgee``. Each applies to the current window's style, or to *dst*:
-
-.. py:function:: style_colors_charcoal(dst=None) -> None
-
-   :param Style | None dst: Style to change (None: the current one)
-
-   Apply ImGee's *Charcoal* theme: a modern slate / graphite flight-deck palette. It is ImGee's default.
-
-   Alias:
-
-   .. py:function:: apply_default_theme(...)
-
-.. py:function:: style_colors_rusty(dst=None) -> None
-
-   :param Style | None dst: Style to change (None: the current one)
-
-   Apply ImGee's *Rusty* theme: warm aviation bronze and terracotta.
-
-.. py:function:: style_colors_paper_light(dst=None) -> None
-
-   :param Style | None dst: Style to change (None: the current one)
-
-   Apply ImGee's *Paper Light* theme: a warm, low-glare light palette for daytime reading.
-
-
-``imgee.style_colors_charcoal()`` is the same as ``themes.apply_theme(0)``. Dear ImGui's own themes are
-``imgui.style_colors_dark()``, ``imgui.style_colors_classic()`` and ``imgui.style_colors_light()``.
-
-.. py:currentmodule:: imgee.themes
 
 SharedTheme
 -----------
@@ -125,7 +93,7 @@ SharedTheme
 
    Note that changing the *value* of a theme (e.g., ``night()`` above) will not cause a re-application of
    style with the new definition, as :meth:`follow` merely checks if the same function (or index) is being
-   applied. Do :meth:`set(0)` them :meth:`set(night)` or pass a new function.
+   applied. Do :meth:`set(0)<SharedTheme.set>` then :meth:`set(night)<SharedTheme.set>` or pass a new function.
 
 
    .. py:property:: index
@@ -156,3 +124,44 @@ SharedTheme
       :param ctx: ImGui context to drop; None for the current one
 
       Drop a window from the SharedTheme's bookkeeping. Windows do this for you when they are deleted.
+
+
+
+ImGee Theme Functions
+---------------------
+
+.. py:currentmodule:: imgee
+
+These functions are part of the ``imgee`` module, *not* ``imgee.themes``. These can be use instead of :func:`imgee.themes.apply_theme`.
+When used, they apply to the current window (when *dst* is None) or can be applied to a :class:`imgui.Style` object::
+
+  rusty = imgui.Style()                    # a standalone style, not the window's
+  imgee.style_colors_rusty(rusty)          # fill in Rusty's colors; the window is unchanged
+  bg = rusty.color_(imgui.Col_.window_bg)  # ImVec4(0.18, 0.14, 0.12, 0.96)
+
+.. py:function:: style_colors_charcoal(dst=None) -> None
+
+   :param Style | None dst: Style to change (None: the current one)
+
+   Apply ImGee's *Charcoal* theme: a modern slate / graphite flight-deck palette. It is ImGee's default.
+
+   Alias:
+
+   .. py:function:: apply_default_theme(...)
+
+.. py:function:: style_colors_rusty(dst=None) -> None
+
+   :param Style | None dst: Style to change (None: the current one)
+
+   Apply ImGee's *Rusty* theme: warm aviation bronze and terracotta.
+
+.. py:function:: style_colors_paper_light(dst=None) -> None
+
+   :param Style | None dst: Style to change (None: the current one)
+
+   Apply ImGee's *Paper Light* theme: a warm, low-glare light palette for daytime reading.
+
+
+:func:`imgee.style_colors_charcoal` is the same as :func:`imgee.themes.apply_theme(0)<imgee.themes.apply_theme>`. Dear ImGui's own themes are
+:func:`imgui.style_colors_dark`, :func:`imgui.style_colors_classic` and :func:`imgui.style_colors_light`.
+      

@@ -41,10 +41,10 @@ Toggle Switches
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
    :param bool | int v: Enabled
-   :param ImVec2 | None size: Size of the widget in pixels, ``ImVec2`` or ``(w, h)`` (None: from the font)
+   :param imgui.ImVec2 | None size: Size of the widget in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: from the font)
    :param list[str, str] | None item_tooltips: Markdown strings for [disabled, enabled].
    :param bool allow_mouse_wheel: True: the mouse wheel changes the value too
-   :param int hover_cursor: Cursor on hover :class:`imgui_bundle.imgui.MouseCursor_` value
+   :param imgui.MouseCursor\_ hover_cursor: Cursor on hover
    :return: [changed: bool, value: bool]                            
 
    An animated on / off switch: a modern replacement for a checkbox::
@@ -53,6 +53,7 @@ Toggle Switches
                                                  item_tooltips=("Preview is OFF", "Preview is ON"))
 
    .. image:: /images/imgee_widget_toggle_button.gif
+      :scale: 100%
 
 .. py:function:: toggle_buttons(label, v, label_off, label_on, size=None, item_tooltips=None, allow_mouse_wheel=True, hover_cursor=imgui.MouseCursor_.hand) -> tuple[bool, bool]
 
@@ -60,10 +61,10 @@ Toggle Switches
    :param bool | int v: Selected segment: false (*label_off*) or true (*label_on*)
    :param str label_off: Text of the first (Off, 0) segment
    :param str label_on: Text of the second (On, 1) segment
-   :param ImVec2 | None size: Size of each segment in pixels, ``ImVec2`` or ``(w, h)`` (None: from the text)
+   :param imgui.ImVec2 | None size: Size of each segment in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: from the text)
    :param list[str, str] | None item_tooltips: Markdown strings for [off, on]
    :param bool allow_mouse_wheel: True: the mouse wheel changes the value too
-   :param int hover_cursor: Cursor on hover :class:`imgui_bundle.imgui.MouseCursor_` value
+   :param imgui.MouseCursor\_ hover_cursor: Cursor on hover
    :return: [changed: bool, value: bool]                            
 
    A joined, two-segment selector::
@@ -71,6 +72,7 @@ Toggle Switches
      changed, self.preview = imgee.toggle_buttons("Live Preview", self.preview, "off", "on")
 
    .. image:: /images/imgee_widget_toggle_buttons.gif
+      :scale: 100%
 
 .. py:function:: toggle_buttons_ex(label, v, label_off, label_on, size=None, item_tooltips=None, allow_mouse_wheel=True, hover_cursor=imgui.MouseCursor_.hand) -> tuple[bool, bool, int]
 
@@ -84,6 +86,7 @@ Toggle Switches
          imgui.text_disabled(("feet, knots, inHg", "meters, km/h, hPa")[hovered])
 
    .. image:: /images/imgee_toggle_buttons_ex.gif
+      :scale: 100%
 
 Toggle Switch Settings
 ++++++++++++++++++++++
@@ -96,6 +99,9 @@ Settings, for every window:
 
    Scale every toggle switch drawn afterwards (1.0: ImGee's size).
 
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
+
 .. py:function:: set_default_toggle_button_colors(col_on=None, col_off=None, col_thumb=None) -> None
 
    :param Color | None col_on: Track :ref:`imgee-color` when on (None: the theme's)
@@ -103,6 +109,9 @@ Settings, for every window:
    :param Color | None col_thumb: Thumb :ref:`imgee-color` (None: the theme's)
 
    Colors of every toggle switch drawn afterwards (None: the theme's).
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 
 Sliders, Drags and Combos
@@ -123,7 +132,7 @@ value is already the default. Without *v_default* (None, the default) there is n
    :param v_max: Maximum value, Defaults to 1.0 for :func:`slider_percent`, required parameter otherwise
    :param Optional v_default: Value the reset button sets (Default is None: no reset button)
    :param str format: printf format of the value. For default see text
-   :param int flags: ImGui flags of the underlying control :class:`imgui_bundle.imgui.SliderFlags_` value. Defaults to 0
+   :param int flags: ImGui flags of the underlying control :class:`imgui.SliderFlags_` value. Defaults to 0
    :param float wheel_step: Change per wheel notch (The default is 0: use ImGee's default. For :func:`slider_int` default is 1)
    :param str | None reset_tooltip: Reset button tooltip (The default is None: use ImGee's default text)
    :return: [changed: bool, value: int | float]
@@ -138,6 +147,7 @@ value is already the default. Without *v_default* (None, the default) there is n
    ``slider_percent()`` returns a float and uses "%.0f%%" as format.
 
    .. image:: /images/imgee_sliders.png
+      :scale: 50%
 
 .. py:function:: drag(label, v, ...)
                  drag_int(label, v, ...)
@@ -149,7 +159,7 @@ value is already the default. Without *v_default* (None, the default) there is n
    :param float v_max: Maximum value: default is 0
    :param float | None v_default: Value the reset button sets (The default is None: no reset button)
    :param str format: printf format of the value. See text
-   :param int flags: ImGui flags of the underlying control :class:`imgui_bundle.imgui.SliderFlags_` value. Default is 0
+   :param int flags: ImGui flags of the underlying control :class:`imgui.SliderFlags_` value. Default is 0
    :param float wheel_step: Change in value per wheel notch (Default is 0: use ImGee's default)
    :param str | None reset_tooltip: Reset button tooltip (Default is None: use ImGee's default)
    :return: [changed: bool, value: float | int]
@@ -159,6 +169,7 @@ value is already the default. Without *v_default* (None, the default) there is n
    Double click to type value into field. (You may type a number outside the range.)
 
    .. image:: /images/imgee_drags.png
+      :scale: 50%
               
 .. py:function:: combo(label, current_item, items, ...)
 
@@ -170,8 +181,8 @@ value is already the default. Without *v_default* (None, the default) there is n
    :param bool wrap: The wraps at the ends (Default is False)
    :param str | None reset_tooltip: Reset button tooltip (Default is None: use ImGee's default)
    :param list[str] | None item_tooltips: Markdown tooltips, one string per choice, in order. Default is None
-   :param int hover_cursor: Cursor on hover :class:`imgui_bundle.imgui.MouseCursor_`. Default is resize_ns.
-   :param int popup_cursor: Cursor over the open list :class:`imgui_bundle.imgui.MouseCursor_`. Default is resize_ns.
+   :param imgui.MouseCursor\_ hover_cursor: Default is resize_ns.
+   :param imgui.MouseCursor\_ popup_cursor: Cursor over the open list. Default is resize_ns.
    :return: [changed: bool, current_item: int]
 
    A combo box whose choice the mouse wheel steps through, closed or open; each choice may have a tooltip. With
@@ -181,6 +192,7 @@ value is already the default. Without *v_default* (None, the default) there is n
                                       item_tooltips=["29.92 inHg", "Local altimeter", "Field elevation 0"])
 
    .. image:: /images/imgee_combo.gif                                      
+      :scale: 100%
 
 .. py:function:: checkbox(label, v, ...)
 
@@ -188,12 +200,13 @@ value is already the default. Without *v_default* (None, the default) there is n
    :param bool | int v: Value
    :param bool wrap: wrap around at the ends, default is False
    :param bool only_over_box: Mouse must be over checkbox for wheel to change (default is True). False: wheel also work over label.
-   :param int hover_cursor: Cursor on hover :class:`imgui_bundle.imgui.MouseCursor_` value. Default is resize_ns
+   :param imgui.MouseCursor\_ hover_cursor: Cursor on hover. Default is resize_ns
    :return: [changed: bool, value: bool]
 
-   Same as ``imgui.checkbox``, but supports mouse wheel and custom cursor. All support clicking on checkbox or label.
+   Same as :func:`imgui.checkbox`, but supports mouse wheel and custom cursor. All support clicking on checkbox or label.
 
    .. image:: /images/imgee_checkbox.png
+      :scale: 50%
 
 
 The Reset Button
@@ -210,8 +223,8 @@ The Reset Button
    :param str | None restore_label: Text instead of the restore arrow
    :return: bool
 
-   ImGee's reset button by itself (↺, and ↻ in restore mode), for your own controls. Returns True when clicked: you
-   reset (or restore) the value.
+   ImGee's reset button by itself (↺, and ↻ in restore mode), for your own controls. Returns True when clicked: you will have
+   to reset (or restore) the value. *str_id* parameter is not a label.
 
 Combo / Reset Settings
 ++++++++++++++++++++++
@@ -223,10 +236,16 @@ Combo / Reset Settings
 
    How every wheel combo draws its arrow (:class:`ComboArrowStyle`) when combo box is closed.
 
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
+
 .. py:function:: get_reset_button_undo_enabled() -> bool
                  set_reset_button_undo_enabled(enabled) -> None
 
    Turn the reset buttons' second-click restore (the A/B toggle) on or off, for every window.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 .. py:function:: get_default_reset_button_label() -> str | None
                  set_default_reset_button_label(reset_label, restore_label=None) -> None
@@ -235,6 +254,9 @@ Combo / Reset Settings
    :param str | None restore_label: Restore button text (None: ImGee's vector arrow)
 
    Get/Set Text for every reset (and restore) button instead of ImGee's vector arrows.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 Mouse Wheel
 -----------
@@ -262,6 +284,7 @@ These add the mouse wheel to the ImGui item drawn just before them:
          self.com1 = round(com1 / 0.025) * 0.025       # stay on the 25 kHz channels
 
    .. image:: /images/imgee_adjust_mouse_wheel.gif
+      :scale: 100%
               
    * **A stable id.** When the item's label shows the value, end it with ``###`` and a fixed id, as above. ImGee keeps
      a wheel gesture with the item that started it; a label that changes (``##`` does not help: the visible text is
@@ -291,7 +314,7 @@ These add the mouse wheel to the ImGui item drawn just before them:
    :param bool wrap: True: wrap around at the ends, default False
    :param bool natural_list_order: True: wheel down moves to a higher index, default True
    :param bool consume: True: take the wheel event (the window does not scroll), default True
-   :param int hover_cursor: Cursor on hover :class:`imgui_bundle.imgui.MouseCursor_` value, default ``resize_ns``
+   :param imgui.MouseCursor\_ hover_cursor: Cursor on hover. Default ``resize_ns``
    :return: [changed: bool, value: int]
 
    Let the mouse wheel step an index while the preceding item is hovered. Two forms of this function:
@@ -312,7 +335,7 @@ These add the mouse wheel to the ImGui item drawn just before them:
    :param bool wrap: True: wrap around at the ends
    :param bool only_over_box: True: only over the item's box
    :param bool consume: True: take the wheel event (the window does not scroll)
-   :param int hover_cursor: Cursor on hover :class:`imgui_bundle.imgui.MouseCursor_` value
+   :param imgui.MouseCursor\_ hover_cursor: Cursor on hover
    :return: [changed: bool, value: bool]
 
    Let the mouse wheel turn a bool on (up) or off (down) while the preceding item is hovered.
@@ -330,7 +353,7 @@ To read the wheel yourself:
    :return: float
 
    The vertical mouse-wheel movement this frame, in notches (0 if none). It is not limited to the hovered item: test
-   ``imgui.is_item_hovered()`` yourself. Returns 0 while the current window can scroll vertically, otherwise returns
+   :func:`imgui.is_item_hovered` yourself. Returns 0 while the current window can scroll vertically, otherwise returns
    the movement value (see
    :func:`set_mouse_wheel_auto_defeat`). *consume*: clear the movement, so nothing else this frame sees it.
 
@@ -367,6 +390,9 @@ You probably won't be changing these.
    Get / Set ImGee's control of mouse wheel. When True (the default): in a window which scrolls,
    ImGee's controls leave the mouse wheel to the window. False: the controls always take the wheel while hovered.
 
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
+
 
 Gestures and the choice-control interval:
 
@@ -381,6 +407,9 @@ Gestures and the choice-control interval:
 
    How long a pause in the wheel ends a gesture (default 0.45 seconds).
 
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
+
 .. py:function:: get_wheel_gesture_lock_cooldown() -> float
 
    :return: float
@@ -393,6 +422,9 @@ Gestures and the choice-control interval:
 
    Minimum time between steps of choice controls (combos, pulldowns, cyclers), so a trackpad's momentum does not run
    through every choice.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 .. py:function:: get_discrete_wheel_min_interval() -> float
 
@@ -418,7 +450,7 @@ Rotary controls: drag up or down, or turn the mouse wheel. A double-click restor
 * :func:`knob_ex` to have full control over the knob configuration. 
 
 .. image:: /images/imgee_knobs.png
-           :width: 400px
+           :scale: 50%
 
 .. py:function:: knob(label, v, v_min=0.0, v_max=1.0, v_default=None, format="%.2f", radius=0.0, wheel_step=0.0, reset_tooltip=None, flags=KnobFlags_.none) -> tuple[bool, float]
 
@@ -431,7 +463,7 @@ Rotary controls: drag up or down, or turn the mouse wheel. A double-click restor
    :param float radius: Radius in pixels (0: from the font)
    :param float wheel_step: Change per wheel notch (0: ImGee's default)
    :param str | None reset_tooltip: Ignored: ImGee's knob shows no reset tooltip
-   :param KnobFlags_ flags: :class:`KnobFlags_` enumeration
+   :param KnobFlags\_ flags: :class:`KnobFlags_` enumeration
    :return: [changed: bool, value: float]
 
    A rotary knob: drag up / down, or turn the mouse wheel. Double-click resets it. With *v_default*, a reset button
@@ -464,7 +496,7 @@ Rotary controls: drag up or down, or turn the mouse wheel. A double-click restor
    :param str format: printf format of the value, e.g. ``'%.1f ft'``
    :param float radius: Radius in pixels (0: from the font)
    :param float wheel_step: Change per wheel notch (0: ImGee's default)
-   :param KnobFlags_ flags: :class:`KnobFlags_` enumeration
+   :param KnobFlags\_ flags: :class:`KnobFlags_` enumeration
    :return: [changed: bool, value: float]
 
    A dimmer: a knob with a click-stop OFF position below *v_min* (the value then is *v_off*)::
@@ -484,7 +516,7 @@ Rotary controls: drag up or down, or turn the mouse wheel. A double-click restor
    :param str format: printf format of the value, e.g. ``'%.1f ft'``
    :param float radius: Radius of knob in pixels (0: from the font)
    :param float wheel_step: Change per wheel notch (0: ImGee's default)
-   :param KnobFlags_ flags: :class:`KnobFlags_` enumeration
+   :param KnobFlags\_ flags: :class:`KnobFlags_` enumeration
    :return: [changed: bool, value: float, is_active: bool, is_hovered: bool, is_scrolling: bool]
 
    The knob with all its options. Also returns whether it is being dragged, is hovered, and/or was turned by the wheel
@@ -497,6 +529,7 @@ Timers and Spinners
 -------------------
 
 .. image:: /images/imgee_spinners.gif
+   :scale: 100%
 
 .. py:function:: spinner(label, radius=0.0, thickness=-1.0, color=None, speed=1.0) -> bool
 
@@ -552,7 +585,7 @@ Links, Buttons, Selectables
 Links to web pages and documents open through Python's ``webbrowser``, never a shell; see :func:`open_url`.
 
 ImGee's *link* widgets are ``imgui``'s, with a hand cursor: :func:`button`, :func:`small_button`,
-:func:`radio_button`, :func:`selectable` and :func:`menu_item` (``imgui.button`` and the others are unchanged).
+:func:`radio_button`, :func:`selectable` and :func:`menu_item` (:func:`imgui.button` and the others are unchanged).
 To give any other widget the hand cursor, follow it with :func:`attach_item_cursor`.
 
 .. py:function:: open_url(url) -> bool
@@ -577,7 +610,7 @@ To give any other widget the hand cursor, follow it with :func:`attach_item_curs
    :param bool external: True: an external-link icon after the text (clicking it counts too)
    :return: bool, True when link clicked
 
-   A text link, as ``imgui.text_link``: link color, underlined while hovered. When clicked, opens *url* with
+   A text link, similar to :func:`imgui.text_link`, adding link color, underlined while hovered. When clicked, opens *url* with
    :func:`open_url`; *url* may be a web address or a document::
 
      imgee.text_link("XPPython3 documentation", "https://xppython3.rtfd.io")
@@ -587,23 +620,25 @@ To give any other widget the hand cursor, follow it with :func:`attach_item_curs
          ...
 
    .. image:: /images/imgee_text_links.png
+      :scale: 50%
               
 .. py:function:: button(label, size=None) -> LinkClickResult
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :return: :class:`LinkClickResult`
 
-   ``imgui.button`` with a hand cursor.
+   Same as :func:`imgui.button` with a hand cursor.
 
 .. py:function:: small_button(label) -> LinkClickResult
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
    :return: :class:`LinkClickResult`
 
-   Similar to ``imgui.small_button``, but uses hand cursor like :func:`button`.
+   Same as :func:`imgui.small_button`, but uses hand cursor like :func:`button`.
 
    .. image:: /images/imgee_buttons.png
+      :scale: 50%
 
 .. py:function:: radio_button(label, active) -> bool
                  radio_button(label, v, v_button) -> tuple[bool, int]
@@ -613,7 +648,7 @@ To give any other widget the hand cursor, follow it with :func:`attach_item_curs
    :param int v: Current value of the group
    :param int v_button: This button's value
 
-   ``imgui.radio_button`` with a hand cursor.
+   Same as :func:`imgui.radio_button` with a hand cursor.
 
    First form returns ``pressed: bool`` (Not *changed!*) |BR|
    Second form returns ``[pressed: bool, value: int]``
@@ -628,16 +663,17 @@ To give any other widget the hand cursor, follow it with :func:`attach_item_curs
          print("Changed!")
 
    .. image:: /images/imgee_radio_buttons.png
+      :scale: 50%
               
 .. py:function:: selectable(label, selected, flags=0, size=None) -> tuple[bool, bool]
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
    :param bool | int selected: Checked state
-   :param int flags: ImGui flags of the underlying control :class:`imgui_bundle.imgui.SelectableFlags_` value
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param int flags: ImGui flags of the underlying control :class:`imgui.SelectableFlags_` value
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :return: [clicked: bool, selected: bool]
 
-   ``imgui.selectable`` with a hand cursor.
+   Same as :func:`imgui.selectable` with a hand cursor.
 
    Group these as one-of-n::
 
@@ -650,6 +686,7 @@ To give any other widget the hand cursor, follow it with :func:`attach_item_curs
       imgui.text(f"Showing: {VIEWS[self.selected]}")
 
    .. image:: /images/imgee_selectable_one.png
+      :scale: 50%
 
    Or as many-of-n::
 
@@ -663,10 +700,11 @@ To give any other widget the hand cursor, follow it with :func:`attach_item_curs
      imgui.text("Panels: " + (", ".join(VIEWS[i] for i in sorted(self.shown)) or "none"))
 
    .. image:: /images/imgee_selectable_many.png
+      :scale: 50%
 
 .. py:function:: attach_item_cursor(cursor=imgui.MouseCursor_.hand) -> None
 
-   :param int cursor: Cursor over the preceding item :class:`imgui_bundle.imgui.MouseCursor_` value
+   :param imgui.MouseCursor\_ cursor: Cursor over the preceding item.
 
    Show *cursor* while the preceding item is hovered -- for any widget, e.g. a button which looks like a link::
 
@@ -700,6 +738,7 @@ Pulldowns, Popups and Menus
    window). It is not moved to fit the window: leave room for it.
 
    .. image:: /images/imgee_select_pulldown.gif
+      :scale: 100%
 
 
 Pulldown Settings
@@ -711,6 +750,9 @@ Pulldown Settings
    :param str | None up_caret: Caret when open (None: as *down_caret*)
 
    Text for every pulldown's caret instead of ImGee's vector arrow.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 .. py:function:: get_default_pulldown_caret_down() -> str | None
 
@@ -726,10 +768,10 @@ Pulldown Settings
 
 .. py:function:: draw_pulldown_arrow(draw_list, pos, col, dir, font_size, scale=1.0) -> None
 
-   :param ImDrawList draw_list: Draw list (``imgui.get_window_draw_list()``)
-   :param ImVec2 pos: Top left corner, in screen pixels
+   :param ImDrawList draw_list: Draw list (:func:`imgui.get_window_draw_list`)
+   :param imgui.ImVec2 pos: Top left corner, in screen pixels
    :param Color col: :ref:`imgee-color`
-   :param int dir: Direction, an ``imgui.Dir`` value
+   :param int dir: Direction, an :class:`imgui.Dir` value
    :param float font_size: Size, as a font size in pixels
    :param float scale: Scale factor
 
@@ -749,7 +791,7 @@ is cleaner, but begin and end functions are also available, see :ref:`begin-and-
 .. py:function:: anchored_popup(str_id, flags=0)
 
    :param str str_id: The id given to :func:`open_popup_at_item` or :func:`open_popup_at_pos`
-   :param int flags: ImGui window flags (``imgui.WindowFlags_``)
+   :param int flags: ImGui window flags (:class:`imgui.WindowFlags_`)
    :return: a context manager giving True while the popup is open
 
    Draw a popup opened with :func:`open_popup_at_item` (or :func:`open_popup_at_pos`), placed where that asked::
@@ -775,13 +817,14 @@ is cleaner, but begin and end functions are also available, see :ref:`begin-and-
          imgui.end_popup()                       # only when begin_anchored_popup() returned True
 
    .. image:: /images/imgee_popup.gif
+      :scale: 100%
 
 .. py:function:: open_popup_at_item(str_id, anchor=PopupAnchor.auto, align=PopupAlign.auto, popup_flags=0) -> bool
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
    :param PopupAnchor anchor: Popup position: :class:`PopupAnchor` (e.g. above or below item, or auto)
    :param PopupAlign align: Alignment to the item: :class:`PopupAlign` (e.g., left, right, center relative the item, or auto)
-   :param int popup_flags: ImGui popup flags (:class:`imgui_bundle.imgui.PopupFlags_`)
+   :param int popup_flags: ImGui popup flags (:class:`imgui.PopupFlags_`)
    :return: bool
 
    Open popup defined by *str_id* (with :func:`anchored_popup`) next to the preceding item.
@@ -791,18 +834,18 @@ is cleaner, but begin and end functions are also available, see :ref:`begin-and-
 .. py:function:: open_popup_at_pos(str_id, pos, anchor=PopupAnchor.auto, align=PopupAlign.auto, popup_flags=0) -> bool
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :param ImVec2 pos: Screen position, ``ImVec2`` or ``(x, y)``
+   :param imgui.ImVec2 pos: Screen position, :class:`imgui.ImVec2` or ``(x, y)``
    :param PopupAnchor anchor: Popup position: :class:`PopupAnchor`
    :param PopupAlign align: Alignment to the item: :class:`PopupAlign`
-   :param int popup_flags: ImGui popup flags (:class:`imgui_bundle.imgui.PopupFlags_`)
+   :param int popup_flags: ImGui popup flags (:class:`imgui.PopupFlags_`)
    :return: bool
 
    As :func:`open_popup_at_item`, next to a screen position. (Recall imgui position is measured from upper left corner.)
 
-.. py:function:: get_last_popup_size(str_id) -> ImVec2
+.. py:function:: get_last_popup_size(str_id) -> imgui.ImVec2
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :return: ImVec2
+   :return: :class:`imgui.ImVec2`
 
    The size of popup *str_id* when it was last drawn.
 
@@ -879,6 +922,7 @@ of which contain some number of :func:`menu_item`.
 
 
    .. image:: /images/imgee_menus.gif
+      :scale: 100%
               
 .. py:function:: menu_item(label, shortcut=None, selected=False, enabled=True) -> tuple[LinkClickResult, bool]
 
@@ -888,7 +932,7 @@ of which contain some number of :func:`menu_item`.
    :param bool enabled: False: drawn disabled
    :return: [clicked: LinkClickResult, selected: bool]
 
-   ``imgui.menu_item`` with a hand cursor, which the mouse wheel can also step through in an open :func:`menu_bar`.
+   :func:`imgui.menu_item` with a hand cursor, which the mouse wheel can also step through in an open :func:`menu_bar`.
    Note that *selected* represents the state of the menu_item: when the item is clicked, it will toggle its state
    between selected and not-selected. If you don't also *set* the menu_item's *selected* parameter, it will always
    be displayed as non-selected and will always report [clicked, selected=True] when clicked.
@@ -900,10 +944,10 @@ of which contain some number of :func:`menu_item`.
 
    True if a menu for this menu_bar *str_id* is open.
 
-.. py:function:: get_menu_bar_last_popup_size(str_id) -> ImVec2
+.. py:function:: get_menu_bar_last_popup_size(str_id) -> imgui.ImVec2
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :return: ImVec2
+   :return: :class:`imgui.ImVec2`
 
    The size of menu_bar *str_id*'s open *menu* when it was last drawn.
 
@@ -921,7 +965,7 @@ written in the C++ style. Each begin call which returns True must be matched by 
    :param int flags: ImGui flags of the underlying control
    :return: bool
 
-   Begin a popup opened with :func:`open_popup_at_item`. When True, draw it and call ``imgui.end_popup()`` (:func:`anchored_popup` does both).
+   Begin a popup opened with :func:`open_popup_at_item`. When True, draw it and call :func:`imgui.end_popup` (:func:`anchored_popup` does both).
 
 .. py:function:: begin_menu_bar(str_id, config=None, state=None) -> bool
 
@@ -961,32 +1005,33 @@ The copy button copies text to system clipboard. The text to be copied is either
 .. rst-class:: compact
 
 * :func:`copy_button`: Explicitly part of the widget, or
-* :func:`copy_last_item_button`: The *immediately* preceding input text field (``imgui.input_text()``,
-  ``.input_text_multiline()``, ``.input_text_with_hint()``).
+* :func:`copy_last_item_button`: The *immediately* preceding input text field (:func:`imgui.input_text`,
+  :func:`imgui.input_text_multiline`, :func:`imgui.input_text_with_hint`).
 
 The copy button will highlight, implying a copy has been made, when text (or fallback_text) is non-empty.
 If text is empty, or it cannot locate the *last_item*, it will not highlight.
 The button does not actually verify the copy-to-clipboard was successful.
 
 .. image:: /images/imgee_copy_button.gif
+   :scale: 100%
 
-.. py:function:: copy_button(str_id, text_to_copy, duration=1.5, size=None, tooltip=None) -> bool
+.. py:function:: copy_button(label, text_to_copy, duration=1.5, size=None, tooltip=None) -> bool
 
-   :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
+   :param str label: Button text (text after ``##`` is not shown, as in ImGui); ``"##id"``: *Copy*
    :param str text_to_copy: Text copied on click
    :param float duration: Seconds *Copied!* shows
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param str | None tooltip: Tooltip (None: ImGee's; ``''``: do not display tooltip)
    :return: bool
 
    A small button which puts *text_to_copy* on the clipboard and shows *Copied!*. Returns True when clicked.
 
-.. py:function:: copy_last_item_button(str_id, fallback_text=None, duration=1.5, size=None, tooltip=None) -> bool
+.. py:function:: copy_last_item_button(label, fallback_text=None, duration=1.5, size=None, tooltip=None) -> bool
 
-   :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
+   :param str label: As :func:`copy_button`
    :param str | None fallback_text: Text copied when the field is not focused (None: nothing is copied then)
    :param float duration: Seconds *Copied!* shows
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param str | None tooltip: Tooltip (None: ImGee's; ``''``: do not display tooltip)
    :return: bool
 
@@ -1036,6 +1081,7 @@ Note that *we* don't actually load a file or save it: these are just "file picke
          self.load(path)
 
    .. image:: /images/imgee_open_file.gif
+      :scale: 100%
 
 .. py:function:: save_file_dialog(title, is_open, starting_dir=".", default_filename="", extensions=None, confirm_label="Save") -> tuple[bool, str | None]
 
@@ -1055,7 +1101,7 @@ Note that *we* don't actually load a file or save it: these are just "file picke
    :param str current_file: Selected file (``''``: none)
    :param str directory: Folder whose files are listed
    :param str | Sequence[str] | None extensions: File types, e.g. ``'.py'``, ``('.json', '.ini')`` or ``'.json;.ini'`` (None: all)
-   :param int flags: :class:`imgui_bundle.imgui.ComboFlags_` enumeration
+   :param int flags: :class:`imgui.ComboFlags_` enumeration
    :return: [changed: bool, current_file: str]
 
    A combo box of the files in *directory*. (You cannot traverse directories.)::
@@ -1064,6 +1110,7 @@ Note that *we* don't actually load a file or save it: these are just "file picke
          directory=xp.INTERNALPLUGINSPATH, extensions=['py'])
 
    .. image:: /images/imgee_file_picker.gif
+      :scale: 100%
 
 
 Types
@@ -1192,7 +1239,7 @@ Types
       :type: int
 
    .. py:attribute:: last_popup_size
-      :type: ImVec2
+      :type: imgui.ImVec2
 
 
 .. py:class:: LinkClickResult

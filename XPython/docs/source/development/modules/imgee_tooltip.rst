@@ -242,6 +242,9 @@ Configuration
    Use *config* for every tooltip which is not given its own -- in every window. A copy is kept, so later changes
    to *config* have no effect until it is set again.
 
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
+
 .. py:function:: get_default_tooltip_config() -> TooltipConfig | None
 
    :return: A copy of the configuration set with :func:`set_default_tooltip_config`, or None.
@@ -268,6 +271,9 @@ Configuration
    :param TooltipFontScalePolicy policy: How tooltip text scales with the window's font
 
    Set how tooltips scale their text with the window's font.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
    Alias:
 
@@ -330,15 +336,15 @@ Configuration
       Widest wrap width (default 600).
 
    .. py:attribute:: padding
-      :type: ImVec2
+      :type: imgui.ImVec2
 
-      Space around the content (default (8, 6)). Set it from an ``ImVec2`` or a tuple.
+      Space around the content (default (8, 6)). Set it from an :class:`imgui.ImVec2` or a tuple.
 
    .. py:attribute:: item_spacing
-      :type: ImVec2
+      :type: imgui.ImVec2
 
    .. py:attribute:: frame_padding
-      :type: ImVec2
+      :type: imgui.ImVec2
 
    .. py:attribute:: indent_spacing
       :type: float
@@ -362,15 +368,15 @@ Configuration
       0 (the default): automatic, by *font_scale_policy*; otherwise an absolute scale, 0.75 to 2.25.
 
    .. py:attribute:: bg_color
-      :type: ImVec4
+      :type: imgui.ImVec4
 
-      Background color (default: a yellow "sticky note", (1.0, 0.95, 0.6, 1.0)). Set it from an ``ImVec4`` or a tuple.
+      Background color (default: a yellow "sticky note", (1.0, 0.95, 0.6, 1.0)). Set it from an :class:`imgui.ImVec4` or a tuple.
 
    .. py:attribute:: border_color
-      :type: ImVec4
+      :type: imgui.ImVec4
 
    .. py:attribute:: text_color
-      :type: ImVec4
+      :type: imgui.ImVec4
 
       Text color (default: black).
 

@@ -23,7 +23,7 @@ Zoomable Viewport
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
    :param ZoomableViewportState state: State object, kept by you between frames
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param int window_flags: ImGui window flags of the child region
    :param float parent_scale: Zoom of an enclosing zoomed region, if any
    :return: bool
@@ -134,7 +134,7 @@ Zoomable Viewport
       True: draw a border around the region.
 
    .. py:attribute:: content_padding
-      :type: ImVec2
+      :type: imgui.ImVec2
 
       Space inside the region (-1: the style's window padding).
 
@@ -160,7 +160,7 @@ Images in the document are registered memory images (see :doc:`imgee_markdown`).
    :param str markdown_text: Markdown text
    :param DocumentViewerState state: State object, kept by you between frames
    :param DocumentViewerConfig | None config: Tooltip configuration (None: the default)
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :return: bool
 
    A complete Markdown document reader -- table of contents, find (:kbd:`Ctrl+F` / :kbd:`Cmd+F`), zoom, themes and

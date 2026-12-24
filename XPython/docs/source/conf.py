@@ -46,8 +46,21 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.githubpages',
     'sphinx.ext.todo',
-    'sphinx_search.extension'
+    'sphinx_search.extension',
+    'sphinx.ext.intersphinx',
 ]
+
+# Other projects' docs, linked by name:
+#  - imgui-bundle, for imgui types: :class:`imgui.MouseCursor_` or :class:`imgui_bundle.imgui.MouseCursor_`
+#    (its inventory has only labels: imgui_bundle_ref() below maps the names to them)
+#  - the X-Plane SDK: :c:func:`XPLMGetDatai`, :c:type:`XPLMDrawCallback_f`, :c:enumerator:`xplm_Phase_Window` ...
+#    from xpsdk.inv, built by xpsdk_inventory.py (rerun it when the SDK changes)
+import xpsdk_inventory
+intersphinx_mapping = {
+    'imgui_bundle': ('https://imgui-bundle.pages.dev/doc/', None),
+    'xpsdk': (xpsdk_inventory.BASE, xpsdk_inventory.INVENTORY),
+}
+intersphinx_disabled_reftypes = ['std:*']   # :ref: and :doc: never resolve to another project's pages
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']
@@ -114,5 +127,27 @@ def single_kbd_role(name, rawtext, text, lineno, inliner, options={}, content=[]
     node.tagname = 'kbd'
     return [node], []
 
+def imgui_bundle_ref(app, env, node, contnode):
+    """Python refs to imgui_bundle.imgui.X (or imgui.X) -> the imgui-bundle docs, whose inventory
+    lists them only as lowercase labels (e.g. imgui_bundle.imgui.mousecursor_)."""
+    if node.get('refdomain') != 'py':
+        return None
+    target = node.get('reftarget', '')
+    if target.startswith('imgui.'):
+        target = 'imgui_bundle.' + target
+    if not target.startswith('imgui_bundle.'):
+        return None
+    labels = env.intersphinx_named_inventory.get('imgui_bundle', {}).get('std:label', {})
+    item = labels.get(target.lower())
+    if item is None and target.count('.') > 2:            # an enum member: link its enum
+        item = labels.get(target.rsplit('.', 1)[0].lower())
+    if item is None:
+        return None                                       # Sphinx warns, as for any unknown reference
+    uri = item.uri if hasattr(item, 'uri') else item[2]
+    ref = nodes.reference('', '', internal=False, refuri=uri)
+    ref.append(contnode)
+    return ref
+
 def setup(app):
     app.add_role('kbd', single_kbd_role, override=True)
+    app.connect('missing-reference', imgui_bundle_ref)

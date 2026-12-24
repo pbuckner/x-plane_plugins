@@ -180,7 +180,7 @@ compare against.
     panel-graphics calls made until :func:`endRetainedDrawing` are captured
     instead of being drawn immediately. Recording sessions must not be nested.
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMBeginRetainedDrawing>`__ :index:`XPLMBeginRetainedDrawing`
+    :c:func:`Official SDK <XPLMBeginRetainedDrawing>` :index:`XPLMBeginRetainedDrawing`
     
 .. py:function:: endRetainedDrawing() -> XPLMRetainedDrawing
     
@@ -194,7 +194,7 @@ compare against.
        destroyed, you must destroy the retained drawing as well --- replaying it
        against a freed resource is undefined.
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMEndRetainedDrawing>`__ :index:`XPLMEndRetainedDrawing`
+    :c:func:`Official SDK <XPLMEndRetainedDrawing>` :index:`XPLMEndRetainedDrawing`
     
 .. py:function:: drawRetained(drawing) -> None
 
@@ -203,7 +203,7 @@ compare against.
     Replay a retained drawing. May be called any number of times per frame and
     across frames to redraw the same commands.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDrawRetained>`__ :index:`XPLMDrawRetained`
+    :c:func:`Official SDK <XPLMDrawRetained>` :index:`XPLMDrawRetained`
 
 .. py:function:: destroyRetainedDrawing(drawing) -> None
 
@@ -212,7 +212,7 @@ compare against.
     Destroy a retained drawing and free its resources. The handle must not be used
     after this call.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDestroyRetainedDrawing>`__ :index:`XPLMDestroyRetainedDrawing`
+    :c:func:`Official SDK <XPLMDestroyRetainedDrawing>` :index:`XPLMDestroyRetainedDrawing`
 
 Types
 -----

@@ -49,7 +49,7 @@ Functions
     .. note::
        By itself, ``font`` won't work, you *must* add at least one face using :func:`fontAddFace` before use.
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMCreateFont>`__ :index:`XPLMCreateFont`
+    :c:func:`Official SDK <XPLMCreateFont>` :index:`XPLMCreateFont`
 
 .. py:function:: destroyFont(font) -> None
 
@@ -57,7 +57,7 @@ Functions
 
     Destroy a font handle created with :func:`createFont` and free its resources.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDestroyFont>`__ :index:`XPLMDestroyFont`
+    :c:func:`Official SDK <XPLMDestroyFont>` :index:`XPLMDestroyFont`
 
 .. py:function:: fontAddFace(font, ttf_path) -> int
 
@@ -73,7 +73,7 @@ Functions
     >>> font = xp.createFont(xp.CharSetASCII)
     >>> xp.fontAddFace(font, 'Resources/fonts/DejaVuSans.ttf')
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontAddFace>`__ :index:`XPLMFontAddFace`
+    :c:func:`Official SDK <XPLMFontAddFace>` :index:`XPLMFontAddFace`
 
 .. py:function:: fontGetMetrics(font, fontSize) -> Tuple[float, float, float]
 
@@ -90,7 +90,7 @@ Functions
     >>> xp.fontAddFace(font, 'Resources/fonts/Inconsolata.ttf')
     >>> xp.fontGetMetrics(font, 12)
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontGetMetrics>`__ :index:`XPLMFontGetMetrics`
+    :c:func:`Official SDK <XPLMFontGetMetrics>` :index:`XPLMFontGetMetrics`
 
 .. py:function:: fontMeasureString(font, fontSize, string) -> float
 
@@ -109,7 +109,7 @@ Functions
     >>> xp.fontMeasureString(font, 12, "Hello World")
     69.322
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontMeasureString>`__ :index:`XPLMFontMeasureString`
+    :c:func:`Official SDK <XPLMFontMeasureString>` :index:`XPLMFontMeasureString`
 
 .. py:function:: fontGetLineCount(font, fontSize, string, width) -> int
 
@@ -126,7 +126,7 @@ Functions
     >>> xp.fontGetLineCount(font, 12, "Hello World", 50)
     2
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontGetLineCount>`__ :index:`XPLMFontGetLineCount`
+    :c:func:`Official SDK <XPLMFontGetLineCount>` :index:`XPLMFontGetLineCount`
 
 .. py:function:: fontFitForward(font, fontSize, string, width) -> int
 
@@ -147,7 +147,7 @@ Functions
     >>> xp.fontMeasureString(font, 12, "Hello World"[0:8])
     53.437
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontFitForward>`__ :index:`XPLMFontFitForward`
+    :c:func:`Official SDK <XPLMFontFitForward>` :index:`XPLMFontFitForward`
 
 .. py:function:: fontFitReverse(font, fontSize, string, width) -> int
 
@@ -171,7 +171,7 @@ Functions
 
     Here, ``3`` means the string "Hello World"[3:], or "lo World" will fit within the given with ``width``.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontFitReverse>`__ :index:`XPLMFontFitReverse`
+    :c:func:`Official SDK <XPLMFontFitReverse>` :index:`XPLMFontFitReverse`
 
 .. py:function:: fontDrawString(font, color, fontSize, x, y, string, justification) -> None
 
@@ -188,7 +188,7 @@ Functions
 
     The anchor will be the left-most point for :data:`JustLeft`, but the right-most point for :data:`JustRight`.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontDrawString>`__ :index:`XPLMFontDrawString`
+    :c:func:`Official SDK <XPLMFontDrawString>` :index:`XPLMFontDrawString`
 
 .. py:function:: fontDrawStringFixedSpacing(font, color, fontSize, x, y, string, fixedSpacing, justification) -> None
 
@@ -209,7 +209,7 @@ Functions
     .. image:: /images/panel_fonts_fixed.png
                :width: 400px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontDrawStringFixedSpacing>`__ :index:`XPLMFontDrawStringFixedSpacing`
+    :c:func:`Official SDK <XPLMFontDrawStringFixedSpacing>` :index:`XPLMFontDrawStringFixedSpacing`
 
 .. py:function:: fontDrawStringWordWrapped(font, color, fontSize, x, y, string, wrapWidth, justification) -> None
 
@@ -231,7 +231,7 @@ Functions
     .. image:: /images/panel_fonts_wrapped.png
                :width: 400px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontDrawStringWordWrapped>`__ :index:`XPLMFontDrawStringWordWrapped`
+    :c:func:`Official SDK <XPLMFontDrawStringWordWrapped>` :index:`XPLMFontDrawStringWordWrapped`
 
 .. py:function:: fontDrawStringRotated(font, color, fontSize, x, y, string, angle, justification) -> None
 
@@ -250,7 +250,7 @@ Functions
     .. image:: /images/panel_fonts_rotation.png
                :width: 400px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMFontDrawStringRotated>`__ :index:`XPLMFontDrawStringRotated`
+    :c:func:`Official SDK <XPLMFontDrawStringRotated>` :index:`XPLMFontDrawStringRotated`
 
 Constants
 ---------
@@ -267,19 +267,19 @@ are defined without the leading ``xplm_`` e.g., ``xp.CharSetASCII``.
    :value: 0
 
    Digits and basic numeric punctuation only (smallest).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_CharSetDigits>`__: :index:`xplm_CharSetDigits`
+   :c:enumerator:`Official SDK <xplm_CharSetDigits>`: :index:`xplm_CharSetDigits`
 
 .. py:data:: CharSetASCII
    :value: 1
 
    The printable ASCII range.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_CharSetASCII>`__: :index:`xplm_CharSetASCII`
+   :c:enumerator:`Official SDK <xplm_CharSetASCII>`: :index:`xplm_CharSetASCII`
 
 .. py:data:: CharSetUnicode
    :value: 2
 
    Full Unicode (largest).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_CharSetUnicode>`__: :index:`xplm_CharSetUnicode`
+   :c:enumerator:`Official SDK <xplm_CharSetUnicode>`: :index:`xplm_CharSetUnicode`
 
 .. _XPLMJustification:
 
@@ -296,19 +296,19 @@ Horizontal justification, passed to the ``fontDrawString*`` functions. For
    :value: 0
 
    Left-justified (the anchor is the left edge).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_JustLeft>`__: :index:`xplm_JustLeft`
+   :c:enumerator:`Official SDK <xplm_JustLeft>`: :index:`xplm_JustLeft`
 
 .. py:data:: JustCenter
    :value: 1
 
    Centered on the anchor.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_JustCenter>`__: :index:`xplm_JustCenter`
+   :c:enumerator:`Official SDK <xplm_JustCenter>`: :index:`xplm_JustCenter`
 
 .. py:data:: JustRight
    :value: 2
 
    Right-justified (the anchor is the right edge).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_JustRight>`__: :index:`xplm_JustRight`
+   :c:enumerator:`Official SDK <xplm_JustRight>`: :index:`xplm_JustRight`
 
 Types
 -----

@@ -9,7 +9,8 @@ be making imgui calls, make sure you import that module as well. To use::
   from XPPython3 import xp_imgui
   from imgui_bundle import imgui
 
-`Dear ImGui <https://github.com/ocornut/imgui>`_ is a rich third-party widget library
+See :doc:`/development/imgui` more information on (third-party) Dear ImGui, and API reference.
+It is a rich third-party widget library
 which allows you to add a wide-range of user-interactions very simply. You can
 use it as a replacement for Laminar Widget user interface.
 
@@ -17,12 +18,18 @@ This ``xp_imgui`` module provides a bridge between X-Plane and Imgui library by 
 your creation of an ImGui window. Within the window, you can make any ImGui calls.
 We handle the mapping between X-Plane (graphics, keyboard, mouse-clicks) and ImGui.
 
-The ImGui bindings themselves come from the `imgui-bundle <https://github.com/pthom/imgui_bundle>`_ package
-(``from imgui_bundle import imgui``), and ImGee's widgets from the ``imgee`` package (``import imgee``, see
-:mod:`imgee`). XPPython3 installs both into its Python: you do not need to install any additional code.
+The ImGui bindings themselves, and the ImGee extension are third-party libraries which
+are automatically installed with XPPython3.
 
-See `Dear ImGui (DearImGui Bundle) <https://imgui-bundle.pages.dev/doc/api/imgui/>`_
-for ImGui API.
+.. rst-class:: compact
+
+* `imgui-bundle <https://github.com/pthom/imgui_bundle>`_ package::
+
+    from imgui_bundle import imgui
+
+* `imgee <https://pypi.org/project/imgee/>`_ package, see also :mod:`imgee`::
+
+    import imgee
 
 
 Class

@@ -92,7 +92,7 @@ Most drawing routines take a single packed integer *color*, built with
     >>> xp.makeColor(1000.0, -55.0, 0.0, 1.0)
     4278190335
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMMakeColor>`__ :index:`XPLMMakeColor`
+    :c:func:`Official SDK <XPLMMakeColor>` :index:`XPLMMakeColor`
 
 Function groups
 ---------------

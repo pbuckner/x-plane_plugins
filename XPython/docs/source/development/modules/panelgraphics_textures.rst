@@ -75,7 +75,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     >>> atlas
     <capsule object "XPLMTextureAtlasRef" at 0x138807420>
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMCreateTextureAtlas>`__ :index:`XPLMCreateTextureAtlas`
+    :c:func:`Official SDK <XPLMCreateTextureAtlas>` :index:`XPLMCreateTextureAtlas`
 
 .. py:function:: destroyTextureAtlas(atlas) -> None
 
@@ -85,7 +85,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
 
     >>> xp.destroyTextureAtlas(atlas)
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDestroyTextureAtlas>`__ :index:`XPLMDestroyTextureAtlas`
+    :c:func:`Official SDK <XPLMDestroyTextureAtlas>` :index:`XPLMDestroyTextureAtlas`
 
 .. py:function:: textureAtlasAddImageFile(atlas, imageFilePath) -> int
 
@@ -104,7 +104,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     >>> xp.textureAtlasAddImageFile(atlas, '/tmp/this-file-does-not-exist.png')
     -1
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasAddImageFile>`__ :index:`XPLMTextureAtlasAddImageFile`
+    :c:func:`Official SDK <XPLMTextureAtlasAddImageFile>` :index:`XPLMTextureAtlasAddImageFile`
 
 .. py:function:: textureAtlasAddImageFileSet(atlas, imageFilePath, cellsX, cellsY) -> int
 
@@ -128,7 +128,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     Image #2 in the atlas is the first (top) button, Image #3 is second from top, etc., through Image #7. If we add another
     image to the atlas, it will get index #8
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasAddImageFileSet>`__ :index:`XPLMTextureAtlasAddImageFileSet`
+    :c:func:`Official SDK <XPLMTextureAtlasAddImageFileSet>` :index:`XPLMTextureAtlasAddImageFileSet`
 
 .. py:function:: textureAtlasAddImage(atlas, image, width, height) -> int
 
@@ -150,7 +150,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     >>> xp.textureAtlasAddImage(atlas, img.tobytes(), 300, 300)
     
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasAddImage>`__ :index:`XPLMTextureAtlasAddImage`
+    :c:func:`Official SDK <XPLMTextureAtlasAddImage>` :index:`XPLMTextureAtlasAddImage`
 
 .. py:function:: textureAtlasAddImageSet(atlas, image, width, height, cellsX, cellsY) -> int
 
@@ -168,7 +168,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
 
     This does the same as :func:`textureAtlasAddImageFileSet`, but works off of raw image bytes.
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasAddImageSet>`__ :index:`XPLMTextureAtlasAddImageSet`
+    :c:func:`Official SDK <XPLMTextureAtlasAddImageSet>` :index:`XPLMTextureAtlasAddImageSet`
 
 .. py:function:: textureAtlasBake(atlas) -> None
 
@@ -180,7 +180,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
 
     >>> xp.textureAtlasBake(atlas)
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasBake>`__ :index:`XPLMTextureAtlasBake`
+    :c:func:`Official SDK <XPLMTextureAtlasBake>` :index:`XPLMTextureAtlasBake`
 
 .. py:function:: textureAtlasGetImageWidth(atlas, imageIndex) -> int
 
@@ -203,7 +203,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     able to measure before baking is usually when you want to know: laying out a
     panel around art you have added but not yet packed.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasGetImageWidth>`__ :index:`XPLMTextureAtlasGetImageWidth`
+    :c:func:`Official SDK <XPLMTextureAtlasGetImageWidth>` :index:`XPLMTextureAtlasGetImageWidth`
 
 .. py:function:: textureAtlasGetImageHeight(atlas, imageIndex) -> int
 
@@ -224,7 +224,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     This works both before and after :func:`textureAtlasBake`, and returns the
     same answer either way --- packing an atlas never resizes your images.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasGetImageHeight>`__ :index:`XPLMTextureAtlasGetImageHeight`
+    :c:func:`Official SDK <XPLMTextureAtlasGetImageHeight>` :index:`XPLMTextureAtlasGetImageHeight`
 
 .. py:function:: textureAtlasDrawAt(atlas, imageIndex=0, tintColor=White, x=NaN, y=NaN) -> None
 
@@ -254,7 +254,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     .. image:: /images/panel_texture_drawAt.png
                :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasDrawAt>`__ :index:`XPLMTextureAtlasDrawAt`
+    :c:func:`Official SDK <XPLMTextureAtlasDrawAt>` :index:`XPLMTextureAtlasDrawAt`
 
 .. py:function:: textureAtlasDrawIn(atlas, imageIndex=0, tintColor=White, left=0, top=NaN, right=NaN, bottom=0) -> None
 
@@ -300,7 +300,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     .. image:: /images/panel_texture_drawIn2.png
                :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasDrawIn>`__ :index:`XPLMTextureAtlasDrawIn`
+    :c:func:`Official SDK <XPLMTextureAtlasDrawIn>` :index:`XPLMTextureAtlasDrawIn`
 
 .. py:function:: textureAtlasDrawStretched(atlas, imageIndex=0, tintColor=White, left=0, top=Nan, right=NaN, bottom=0) -> None
 
@@ -352,7 +352,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     .. image:: /images/panel_texture_drawStretched.png
                :width: 400px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasDrawStretched>`__ :index:`XPLMTextureAtlasDrawStretched`
+    :c:func:`Official SDK <XPLMTextureAtlasDrawStretched>` :index:`XPLMTextureAtlasDrawStretched`
 
 .. py:function:: textureAtlasDrawScaled(atlas, imageIndex=0, tintColor=White, xPanel=NaN, yPanel=NaN, xAtlas=NaN, yAtlas=NaN, xScale=1, yScale=1, rotateCW=0) -> None
 
@@ -394,7 +394,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     .. image:: /images/panel_texture_scaled.gif
                :width: 300px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasDrawScaled>`__ :index:`XPLMTextureAtlasDrawScaled`
+    :c:func:`Official SDK <XPLMTextureAtlasDrawScaled>` :index:`XPLMTextureAtlasDrawScaled`
 
 .. py:function:: textureAtlasDrawMesh(atlas, imageIndex=0, tintColor=White, vertices=None) -> None
 
@@ -437,7 +437,7 @@ every ``textureAtlasDraw*`` entry point in a labelled grid.
     .. image:: /images/panel_texture_drawMesh.png
                :width: 300px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureAtlasDrawMesh>`__ :index:`XPLMTextureAtlasDrawMesh`
+    :c:func:`Official SDK <XPLMTextureAtlasDrawMesh>` :index:`XPLMTextureAtlasDrawMesh`
 
 Texture source
 --------------
@@ -473,7 +473,7 @@ that X-Plane renders each frame. *tex* is one of the ``Texture_*`` constants.
     .. image:: /images/panel_source_draw.png
                :width: 300px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureSourceDrawIn>`__ :index:`XPLMTextureSourceDrawIn`
+    :c:func:`Official SDK <XPLMTextureSourceDrawIn>` :index:`XPLMTextureSourceDrawIn`
 
 .. py:function:: textureSourceDrawMesh(tex=WeatherRadar1, tintColor=White, vertices=None) -> None
 
@@ -505,7 +505,7 @@ that X-Plane renders each frame. *tex* is one of the ``Texture_*`` constants.
     .. image:: /images/panel_source_mesh.png
                :width: 300px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTextureSourceDrawMesh>`__ :index:`XPLMTextureSourceDrawMesh`
+    :c:func:`Official SDK <XPLMTextureSourceDrawMesh>` :index:`XPLMTextureSourceDrawMesh`
 
 Dear ImGui-style draw calls
 ---------------------------
@@ -578,7 +578,7 @@ texture (textures...) are loaded into the GPU for fast execution.
     .. note:: Note that Python PIL "RGBA" images are identical to ImGui RGBA8 and can be used interchangeably.
               Because our examples only use PIL, we'll refer to the image type as "RGBA".
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMCreateTexture>`__ :index:`XPLMCreateTexture`
+    :c:func:`Official SDK <XPLMCreateTexture>` :index:`XPLMCreateTexture`
 
 .. py:function:: destroyTexture(tex) -> None
 
@@ -589,7 +589,7 @@ texture (textures...) are loaded into the GPU for fast execution.
 
     >>> xp.destroyTexture(tex)
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDestroyTexture>`__ :index:`XPLMDestroyTexture`
+    :c:func:`Official SDK <XPLMDestroyTexture>` :index:`XPLMDestroyTexture`
 
 .. py:function:: drawCalls(vertices, indices, drawCalls) -> None
 
@@ -795,7 +795,7 @@ texture (textures...) are loaded into the GPU for fast execution.
     .. warning::
        :func:`drawCalls` cannot be called within an active Rotation transformation (:func:`transformRotate`)
              
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDrawCalls>`__ :index:`XPLMDrawCalls`
+    :c:func:`Official SDK <XPLMDrawCalls>` :index:`XPLMDrawCalls`
 
     See ``samples/PI_PGDrawCalls.py`` for a working example: it builds a texture
     with PIL, uploads one mesh, and dispatches it textured, untextured and
@@ -811,7 +811,7 @@ These images are controlled by the aircraft where the range may be set different
    :value: 0
 
    The first weather-radar texture source.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Texture_WeatherRadar1>`__: :index:`xplm_Texture_WeatherRadar1`
+   :c:enumerator:`Official SDK <xplm_Texture_WeatherRadar1>`: :index:`xplm_Texture_WeatherRadar1`
 
     .. image:: /images/panel_source_draw.png
                :width: 300px
@@ -820,7 +820,7 @@ These images are controlled by the aircraft where the range may be set different
    :value: 1
 
    The second weather-radar texture source.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_Texture_WeatherRadar2>`__: :index:`xplm_Texture_WeatherRadar2`
+   :c:enumerator:`Official SDK <xplm_Texture_WeatherRadar2>`: :index:`xplm_Texture_WeatherRadar2`
 
 .. toctree::
    :hidden:

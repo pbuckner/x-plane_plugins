@@ -85,7 +85,7 @@ Functions
     .. image:: /images/panel_svt_wide.png
           :width: 100%
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMCreateSVTDisplay>`__ :index:`XPLMCreateSVTDisplay`
+    :c:func:`Official SDK <XPLMCreateSVTDisplay>` :index:`XPLMCreateSVTDisplay`
 
 .. py:function:: destroySVTDisplay(svt) -> None
 
@@ -95,7 +95,7 @@ Functions
     after this call. Handles are destroyed automatically when your plugin is
     unloaded.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMDestroySVTDisplay>`__ :index:`XPLMDestroySVTDisplay`
+    :c:func:`Official SDK <XPLMDestroySVTDisplay>` :index:`XPLMDestroySVTDisplay`
 
 .. py:function:: svtDisplayDrawIn(svt, features, left, top, right, bottom, dataOverrides=None) -> None
 
@@ -152,7 +152,7 @@ Functions
     .. warning:: You cannot use :func:`svtDisplayDrawIn` in an active rotation transformation (:func:`transformRotate`),
                  even if rotation is 0. You may use scale or translation transformations.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMSVTDisplayDrawIn>`__ :index:`XPLMSVTDisplayDrawIn`
+    :c:func:`Official SDK <XPLMSVTDisplayDrawIn>` :index:`XPLMSVTDisplayDrawIn`
 
 Constants
 ---------
@@ -171,7 +171,7 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
    .. image:: /images/panel_svt_terrain.png
               :width: 500px
 
-   3-D terrain mesh with elevation coloring. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_Terrain>`__: :index:`xplm_SVT_Terrain`
+   3-D terrain mesh with elevation coloring. :c:enumerator:`Official SDK <xplm_SVT_Terrain>`: :index:`xplm_SVT_Terrain`
 
 .. py:data:: SVT_Runways
    :value: 2
@@ -179,7 +179,7 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
    .. image:: /images/panel_svt_runways.png
               :width: 500px
 
-   Runway outlines, centerline stripes, and numbers. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_Runways>`__: :index:`xplm_SVT_Runways`
+   Runway outlines, centerline stripes, and numbers. :c:enumerator:`Official SDK <xplm_SVT_Runways>`: :index:`xplm_SVT_Runways`
 
 .. py:data:: SVT_Obstacles
    :value: 4
@@ -187,7 +187,7 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
    .. image:: /images/panel_svt_obstacles.png
               :width: 500px
 
-   Obstacle markers (towers, masts, etc.). `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_Obstacles>`__: :index:`xplm_SVT_Obstacles`
+   Obstacle markers (towers, masts, etc.). :c:enumerator:`Official SDK <xplm_SVT_Obstacles>`: :index:`xplm_SVT_Obstacles`
 
 .. py:data:: SVT_FlightPath
    :value: 8
@@ -195,12 +195,12 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
    .. image:: /images/panel_svt_flightpath.png
               :width: 500px
 
-   Flight path guidance hoops along the active route. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_FlightPath>`__: :index:`xplm_SVT_FlightPath`
+   Flight path guidance hoops along the active route. :c:enumerator:`Official SDK <xplm_SVT_FlightPath>`: :index:`xplm_SVT_FlightPath`
 
 .. py:data:: SVT_Traffic
    :value: 16
 
-   TCAS traffic symbols (symbols vary in size, shape, and color depending on risk). `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_Traffic>`__: :index:`xplm_SVT_Traffic`
+   TCAS traffic symbols (symbols vary in size, shape, and color depending on risk). :c:enumerator:`Official SDK <xplm_SVT_Traffic>`: :index:`xplm_SVT_Traffic`
 
    .. image:: /images/panel_svt_traffic.png
               :width: 500px
@@ -211,12 +211,12 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
    .. image:: /images/panel_svt_signs.png
               :width: 500px
 
-   Airport identification signs near airports. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_AirportSigns>`__: :index:`xplm_SVT_AirportSigns`
+   Airport identification signs near airports. :c:enumerator:`Official SDK <xplm_SVT_AirportSigns>`: :index:`xplm_SVT_AirportSigns`
 
 .. py:data:: SVT_ILSHoops
    :value: 64
 
-   ILS approach guidance hoops. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_ILSHoops>`__: :index:`xplm_SVT_ILSHoops`
+   ILS approach guidance hoops. :c:enumerator:`Official SDK <xplm_SVT_ILSHoops>`: :index:`xplm_SVT_ILSHoops`
 
 .. py:data:: SVT_HorizonHeading
    :value: 128
@@ -224,7 +224,7 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
    .. image:: /images/panel_svt_heading.png
               :width: 500px
               
-   Horizon line and heading reference. `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_HorizonHeading>`__: :index:`xplm_SVT_HorizonHeading`
+   Horizon line and heading reference. :c:enumerator:`Official SDK <xplm_SVT_HorizonHeading>`: :index:`xplm_SVT_HorizonHeading`
 
 .. py:data:: SVT_All
    :value: 255
@@ -233,7 +233,7 @@ are defined without the leading ``xplm_`` e.g., ``xp.SVT_Terrain``.
               :width: 500px
               
    All SVT features (all bits set).
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_SVT_All>`__: :index:`xplm_SVT_All`
+   :c:enumerator:`Official SDK <xplm_SVT_All>`: :index:`xplm_SVT_All`
 
 Types
 -----

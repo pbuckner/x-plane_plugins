@@ -133,7 +133,7 @@ with the currently active line cap.
     style per cell with endpoint ticks at the exact coordinates passed in, so
     the cap extension is measurable rather than merely visible.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMSetLineCap>`__ :index:`XPLMSetLineCap`
+    :c:func:`Official SDK <XPLMSetLineCap>` :index:`XPLMSetLineCap`
 
 .. py:data:: LineCapButt
    :value: 0
@@ -141,21 +141,21 @@ with the currently active line cap.
    Lines are capped by straight edges at the start and end point: the line stops
    flush at the endpoint, adding nothing to its length. This is the default, and
    is restored at the start of every drawing callback.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_LineCapButt>`__: :index:`xplm_LineCapButt`
+   :c:enumerator:`Official SDK <xplm_LineCapButt>`: :index:`xplm_LineCapButt`
 
 .. py:data:: LineCapRound
    :value: 1
 
    Lines are capped by half circles centered on the start and end points,
    extending half the line width past each.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_LineCapRound>`__: :index:`xplm_LineCapRound`
+   :c:enumerator:`Official SDK <xplm_LineCapRound>`: :index:`xplm_LineCapRound`
 
 .. py:data:: LineCapSquare
    :value: 2
 
    Lines are capped by half squares centered on the start and end points,
    extending half the line width past each.
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_LineCapSquare>`__: :index:`xplm_LineCapSquare`
+   :c:enumerator:`Official SDK <xplm_LineCapSquare>`: :index:`xplm_LineCapSquare`
 
 .. _pg-lines:
 
@@ -178,7 +178,7 @@ Lines
     .. image:: /images/panel_lines.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLines>`__ :index:`XPLMLines`
+    :c:func:`Official SDK <XPLMLines>` :index:`XPLMLines`
 
 .. py:function:: linesWithWidth(color, lineWidth, vertices) -> None
 
@@ -196,7 +196,7 @@ Lines
     .. image:: /images/panel_lines_width.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLinesWithWidth>`__ :index:`XPLMLinesWithWidth`
+    :c:func:`Official SDK <XPLMLinesWithWidth>` :index:`XPLMLinesWithWidth`
 
 .. py:function:: lineStrip(color, vertices) -> None
 
@@ -213,7 +213,7 @@ Lines
     .. image:: /images/panel_linestrip.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineStrip>`__ :index:`XPLMLineStrip`
+    :c:func:`Official SDK <XPLMLineStrip>` :index:`XPLMLineStrip`
 
 .. py:function:: lineStripWithWidth(color, lineWidth, vertices) -> None
 
@@ -231,7 +231,7 @@ Lines
     .. image:: /images/panel_linestrip_width.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineStripWithWidth>`__ :index:`XPLMLineStripWithWidth`
+    :c:func:`Official SDK <XPLMLineStripWithWidth>` :index:`XPLMLineStripWithWidth`
 
 .. py:function:: lineLoop(color, vertices) -> None
 
@@ -248,7 +248,7 @@ Lines
     .. image:: /images/panel_lineloop.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineLoop>`__ :index:`XPLMLineLoop`
+    :c:func:`Official SDK <XPLMLineLoop>` :index:`XPLMLineLoop`
 
 .. py:function:: lineLoopWithWidth(color, lineWidth, vertices) -> None
 
@@ -266,7 +266,7 @@ Lines
     .. image:: /images/panel_lineloop_width.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineLoopWithWidth>`__ :index:`XPLMLineLoopWithWidth`
+    :c:func:`Official SDK <XPLMLineLoopWithWidth>` :index:`XPLMLineLoopWithWidth`
 
 .. _pg-filled-shapes:
 
@@ -291,7 +291,7 @@ Filled shapes
     .. image:: /images/panel_polygon.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMPolygon>`__ :index:`XPLMPolygon`
+    :c:func:`Official SDK <XPLMPolygon>` :index:`XPLMPolygon`
 
 .. py:function:: quadstrip(color, vertices) -> None
 
@@ -326,7 +326,7 @@ Filled shapes
     .. image:: /images/panel_quadstrip.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMQuadstrip>`__ :index:`XPLMQuadstrip`
+    :c:func:`Official SDK <XPLMQuadstrip>` :index:`XPLMQuadstrip`
 
 .. _pg-stipples:
 
@@ -352,7 +352,7 @@ Line stipples
     .. image:: /images/panel_linesStipple.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLinesStipple>`__ :index:`XPLMLinesStipple`
+    :c:func:`Official SDK <XPLMLinesStipple>` :index:`XPLMLinesStipple`
 
 .. py:function:: lineStripStipple(color, vertices, dashLength, lineWidth) -> None
 
@@ -373,7 +373,7 @@ Line stipples
     .. image:: /images/panel_lineStripStipple.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineStripStipple>`__ :index:`XPLMLineStripStipple`
+    :c:func:`Official SDK <XPLMLineStripStipple>` :index:`XPLMLineStripStipple`
 
 .. py:function:: lineLoopStipple(color, vertices, dashLength, lineWidth) -> None
 
@@ -394,7 +394,7 @@ Line stipples
     .. image:: /images/panel_lineLoopStipple.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineLoopStipple>`__ :index:`XPLMLineLoopStipple`
+    :c:func:`Official SDK <XPLMLineLoopStipple>` :index:`XPLMLineLoopStipple`
 
 .. _pg-vertex-color:
 
@@ -421,7 +421,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_linesc.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLinesc>`__ :index:`XPLMLinesc`
+    :c:func:`Official SDK <XPLMLinesc>` :index:`XPLMLinesc`
 
 .. py:function:: linescWithWidth(lineWidth, vertices) -> None
 
@@ -441,7 +441,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_linesc_width.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLinescWithWidth>`__ :index:`XPLMLinescWithWidth`
+    :c:func:`Official SDK <XPLMLinescWithWidth>` :index:`XPLMLinescWithWidth`
 
 .. py:function:: lineStripc(vertices) -> None
 
@@ -460,7 +460,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_lineStripc.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineStripc>`__ :index:`XPLMLineStripc`
+    :c:func:`Official SDK <XPLMLineStripc>` :index:`XPLMLineStripc`
 
 .. py:function:: lineStripcWithWidth(lineWidth, vertices) -> None
 
@@ -480,7 +480,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_lineStripc_width.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineStripcWithWidth>`__ :index:`XPLMLineStripcWithWidth`
+    :c:func:`Official SDK <XPLMLineStripcWithWidth>` :index:`XPLMLineStripcWithWidth`
 
 .. py:function:: lineLoopc(vertices) -> None
 
@@ -499,7 +499,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_lineLoopc.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineLoopc>`__ :index:`XPLMLineLoopc`
+    :c:func:`Official SDK <XPLMLineLoopc>` :index:`XPLMLineLoopc`
 
 .. py:function:: lineLoopcWithWidth(lineWidth, vertices) -> None
 
@@ -519,7 +519,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_lineLoopc_width.png
        :width: 200px
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMLineLoopcWithWidth>`__ :index:`XPLMLineLoopcWithWidth`
+    :c:func:`Official SDK <XPLMLineLoopcWithWidth>` :index:`XPLMLineLoopcWithWidth`
 
 .. py:function:: polygonc(vertices) -> None
 
@@ -537,7 +537,7 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_polygonc.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMPolygonc>`__ :index:`XPLMPolygonc`
+    :c:func:`Official SDK <XPLMPolygonc>` :index:`XPLMPolygonc`
 
 .. py:function:: quadstripc(vertices) -> None
 
@@ -558,4 +558,4 @@ These take no *color* argument; each vertex is a ``(x, y, color)`` tuple, where
     .. image:: /images/panel_quadstripc.png
        :width: 200px
                
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMQuadstripc>`__ :index:`XPLMQuadstripc`
+    :c:func:`Official SDK <XPLMQuadstripc>` :index:`XPLMQuadstripc`

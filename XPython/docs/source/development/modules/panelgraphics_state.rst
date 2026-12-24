@@ -95,9 +95,9 @@ draw, then pop to restore.
        :width: 200        
 
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTransformPush>`__ :index:`XPLMTransformPush`
+    :c:func:`Official SDK <XPLMTransformPush>` :index:`XPLMTransformPush`
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTransformPop>`__ :index:`XPLMTransformPop`
+    :c:func:`Official SDK <XPLMTransformPop>` :index:`XPLMTransformPop`
 
 .. _pg-transformations:
 
@@ -125,7 +125,7 @@ There are three basic transformations:
 
     See example at the top of this page.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTransformTranslate>`__ :index:`XPLMTransformTranslate`
+    :c:func:`Official SDK <XPLMTransformTranslate>` :index:`XPLMTransformTranslate`
 
 .. py:function:: transformRotate(centerX=0, centerY=0, angle=0) -> None
 
@@ -175,7 +175,7 @@ There are three basic transformations:
 
               * :func:`svtDisplayDrawIn`, :func:`mapDisplayDrawIn`
                 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTransformRotate>`__ :index:`XPLMTransformRotate`
+    :c:func:`Official SDK <XPLMTransformRotate>` :index:`XPLMTransformRotate`
 
 .. py:function:: transformScale(scaleX, scaleY) -> None
 
@@ -211,7 +211,7 @@ There are three basic transformations:
     Without the call to :func:`transformScale` the square would remain the same size, regardless of window size: the
     :func:`transformTranslate` would still keep the square centered within the window.
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMTransformScale>`__ :index:`XPLMTransformScale`
+    :c:func:`Official SDK <XPLMTransformScale>` :index:`XPLMTransformScale`
 
 .. _pg-scissor:
 
@@ -228,9 +228,9 @@ Scissor clipping
     Scissors mask rectangular portions of the drawing space, blocking drawing within the rectangle. They
     are similar to and faster than Stencil Masks, but are limited to rectangular shapes.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMScissorPush>`__ :index:`XPLMScissorPush`
+    :c:func:`Official SDK <XPLMScissorPush>` :index:`XPLMScissorPush`
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMScissorPop>`__ :index:`XPLMScissorPop`
+    :c:func:`Official SDK <XPLMScissorPop>` :index:`XPLMScissorPop`
 
     >>> def scissorDraw(windowID, refCon):
     ...     left, _top, _right, bottom = xp.getWindowGeometry(windowID)
@@ -264,7 +264,7 @@ Scissor clipping
 
     .. note:: You cannot use :func:`scissorSet` within an active rotation transformation.
               
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMScissorSet>`__ :index:`XPLMScissorSet`
+    :c:func:`Official SDK <XPLMScissorSet>` :index:`XPLMScissorSet`
 
 .. py:function:: scissorIntersect(left, top, right, bottom) -> None
 
@@ -280,7 +280,7 @@ Scissor clipping
 
     .. note:: You cannot use :func:`scissorIntersect` within an active rotation transformation.
               
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMScissorIntersect>`__ :index:`XPLMScissorIntersect`
+    :c:func:`Official SDK <XPLMScissorIntersect>` :index:`XPLMScissorIntersect`
 
 .. _pg-stencil:
 
@@ -348,9 +348,9 @@ Create StencilMask
 
     Same as context manager :func:`setupStencilMask`
     
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMBeginSetupStencilMask>`__ :index:`XPLMBeginSetupStencilMask`
+    :c:func:`Official SDK <XPLMBeginSetupStencilMask>` :index:`XPLMBeginSetupStencilMask`
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMEndSetupStencilMask>`__ :index:`XPLMEndSetupStencilMask`
+    :c:func:`Official SDK <XPLMEndSetupStencilMask>` :index:`XPLMEndSetupStencilMask`
 
 Use StencilMask
 +++++++++++++++
@@ -379,7 +379,7 @@ Use StencilMask
 
     See also :doc:`stencilmask`.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMUseStencilMask>`__ :index:`XPLMUseStencilMask`
+    :c:func:`Official SDK <XPLMUseStencilMask>` :index:`XPLMUseStencilMask`
 
 Clear Stencil Mask
 ++++++++++++++++++
@@ -402,7 +402,7 @@ Clear Stencil Mask
     The stencil buffer does not persists between frames, so call you do not need to call
     :func:`clearStencilMask` at the start (or end) of your drawing routine.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMClearStencilMask>`__ :index:`XPLMClearStencilMask`
+    :c:func:`Official SDK <XPLMClearStencilMask>` :index:`XPLMClearStencilMask`
 
 .. toctree::
    :hidden:

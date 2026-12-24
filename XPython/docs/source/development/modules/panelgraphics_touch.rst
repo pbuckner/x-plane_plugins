@@ -68,7 +68,7 @@ Functions
       :func:`avionicsSetTouchEventHandler` / :func:`windowSetTouchEventHandler`,
       tagged with *identifier*.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMAccumulateTouchZone>`__ :index:`XPLMAccumulateTouchZone`
+    :c:func:`Official SDK <XPLMAccumulateTouchZone>` :index:`XPLMAccumulateTouchZone`
 
 .. py:function:: avionicsSetTouchEventHandler(avionic, handler, refCon=None) -> None
 
@@ -91,7 +91,7 @@ Functions
                  Reported to Laminar as
                  `XPD-18371 <https://developer.x-plane.com/x-plane-bug-database/?issue=XPD-18371>`_.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMAvionicsSetTouchEventHandler>`__ :index:`XPLMAvionicsSetTouchEventHandler`
+    :c:func:`Official SDK <XPLMAvionicsSetTouchEventHandler>` :index:`XPLMAvionicsSetTouchEventHandler`
 
 .. py:function:: windowSetTouchEventHandler(window, handler, refCon=None) -> None
 
@@ -103,7 +103,7 @@ Functions
     Register *handler* to receive touch events for :data:`TouchZone_Identifier`
     zones on the given window. Pass ``handler=None`` to remove the current handler.
 
-    `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#XPLMWindowSetTouchEventHandler>`__ :index:`XPLMWindowSetTouchEventHandler`
+    :c:func:`Official SDK <XPLMWindowSetTouchEventHandler>` :index:`XPLMWindowSetTouchEventHandler`
 
 Callback
 --------
@@ -137,20 +137,20 @@ The kind of a touch zone, passed as *type* to :func:`accumulateTouchZone`.
 
    A passive zone --- consumes the touch but takes no action (e.g. to block
    click-through). |BR|
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_TouchZone_Nothing>`__: :index:`xplm_TouchZone_Nothing`
+   :c:enumerator:`Official SDK <xplm_TouchZone_Nothing>`: :index:`xplm_TouchZone_Nothing`
 
 .. py:data:: TouchZone_Command
    :value: 1
 
    Fires the given command on press and release.  |BR|
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_TouchZone_Command>`__: :index:`xplm_TouchZone_Command`
+   :c:enumerator:`Official SDK <xplm_TouchZone_Command>`: :index:`xplm_TouchZone_Command`
 
 .. py:data:: TouchZone_Identifier
    :value: 2
 
    Delivers touch events (tagged with *identifier*) to your registered touch
    handler. |BR|
-   `Official SDK <https://developer.x-plane.com/sdk/XPLMPanelGraphics/#xplm_TouchZone_Identifier>`__: :index:`xplm_TouchZone_Identifier`
+   :c:enumerator:`Official SDK <xplm_TouchZone_Identifier>`: :index:`xplm_TouchZone_Identifier`
 
 Example
 -------

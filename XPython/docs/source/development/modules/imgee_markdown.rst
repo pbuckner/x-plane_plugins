@@ -52,7 +52,7 @@ Supported Markdown
 
   * ``<badge>``, ``<pill>``, ``<kbd>``: :doc:`capsules <imgee_badges>`, for example ``<badge=success>ON</badge>``,
     ``<pill bg=#1e3a5f fg=gold>NAV</pill>``, ``<kbd>Ctrl+C</kbd>``
-  * ``<icon name/>`` or ``:name:``: a :doc:`vector icon <imgee_icons>`
+  * ``<icon name/>`` or, in Markup only, ``:name:``: a :doc:`vector icon <imgee_icons>`
   * ``<color=cyan>``, ``<bg>``: text and background color
   * ``<tiny>``, ``<small>``, ``<big>``, ``<large>``, ``<huge>``: text size
 
@@ -78,7 +78,7 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
    :param str markdown_text: Markdown text
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
    :param float wrap_width: Wrap width in pixels (0: none / the window's)
-   :param ImVec2 wrap_size: Wrap width and maximum height, ``ImVec2`` or ``(w, h)``
+   :param imgui.ImVec2 wrap_size: Wrap width and maximum height, :class:`imgui.ImVec2` or ``(w, h)``
 
    Render Markdown at the cursor. With *wrap_width* (or *wrap_size*), wrap at that width; otherwise lines run as long as
    they are::
@@ -96,7 +96,7 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
    :param str markdown_text: Markdown text
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
    :param float wrap_width: Wrap width in pixels (0: none / the window's)
-   :param ImVec2 wrap_size: Wrap width and maximum height, ``ImVec2`` or ``(w, h)``
+   :param imgui.ImVec2 wrap_size: Wrap width and maximum height, :class:`imgui.ImVec2` or ``(w, h)``
 
    As :func:`text`, wrapping at the window's edge (or the given width).
 
@@ -118,7 +118,7 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
    :param str markdown_text: Markdown text
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
    :param float wrap_width: Wrap width in pixels (0: none / the window's)
-   :param ImVec2 wrap_size: Wrap width and maximum height, ``ImVec2`` or ``(w, h)``
+   :param imgui.ImVec2 wrap_size: Wrap width and maximum height, :class:`imgui.ImVec2` or ``(w, h)``
    :return: LinkClickResult
 
    As :func:`text`. Returns True when a link in it is clicked (the link opens; see :ref:`imgee-links`).
@@ -135,7 +135,7 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
    :param str markdown_text: Markdown text
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
    :param float wrap_width: Wrap width in pixels (0: none / the window's)
-   :param ImVec2 wrap_size: Wrap width and maximum height, ``ImVec2`` or ``(w, h)``
+   :param imgui.ImVec2 wrap_size: Wrap width and maximum height, :class:`imgui.ImVec2` or ``(w, h)``
    :return: LinkClickResult
 
    As :func:`text_wrapped`. Returns True when a link in it is clicked.
@@ -148,33 +148,33 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
 
    As :func:`text_link`.
 
-.. py:function:: calc_markdown_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> ImVec2
+.. py:function:: calc_markdown_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> imgui.ImVec2
 
    :param str markdown_text: Markdown text
    :param float wrap_width: Wrap width in pixels (0: no wrapping)
    :param float font_scale: Font scale (0: the current one)
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
-   :return: ImVec2
+   :return: :class:`imgui.ImVec2`
 
    The size *markdown_text* would take, without drawing it -- for example to size a window to fit its content.
 
-.. py:function:: calc_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> ImVec2
+.. py:function:: calc_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> imgui.ImVec2
 
    :param str markdown_text: Markdown text
    :param float wrap_width: Wrap width in pixels (0: no wrapping)
    :param float font_scale: Font scale (0: the current one)
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
-   :return: ImVec2
+   :return: :class:`imgui.ImVec2`
 
    As :func:`calc_markdown_size`.
 
-.. py:function:: calc_text_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> ImVec2
+.. py:function:: calc_text_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> imgui.ImVec2
 
    :param str markdown_text: Markdown text
    :param float wrap_width: Wrap width in pixels (0: no wrapping)
    :param float font_scale: Font scale (0: the current one)
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
-   :return: ImVec2
+   :return: :class:`imgui.ImVec2`
 
    As :func:`calc_markdown_size`.
 
@@ -182,7 +182,7 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
                  button(label, tooltip_markdown, tooltip_wrap_width=400.0, tooltip_allowed=True, size=None) -> bool
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param str tooltip_markdown: Markdown tooltip (empty: none)
    :param float tooltip_wrap_width: Tooltip wrap width in pixels
    :param bool tooltip_allowed: False: no tooltip this frame
@@ -197,7 +197,7 @@ C++ has the same functions under several names; all are here. ``ImGui::Markdown`
                  button_md(label, tooltip_markdown, tooltip_wrap_width=400.0, tooltip_allowed=True, size=None) -> bool
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param str tooltip_markdown: Markdown tooltip (empty: none)
    :param float tooltip_wrap_width: Tooltip wrap width in pixels
    :param bool tooltip_allowed: False: no tooltip this frame
@@ -269,7 +269,7 @@ The same, in ``imgee``:
                  button_md(label, tooltip_markdown, tooltip_wrap_width=400.0, tooltip_allowed=True, size=None) -> bool
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param str tooltip_markdown: Markdown tooltip (empty: none)
    :param float tooltip_wrap_width: Tooltip wrap width in pixels
    :param bool tooltip_allowed: False: no tooltip this frame
@@ -281,7 +281,7 @@ The same, in ``imgee``:
                  button_markdown(label, tooltip_markdown, tooltip_wrap_width=400.0, tooltip_allowed=True, size=None) -> bool
 
    :param str label: Label (text after ``##`` is not shown, as in ImGui)
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :param str tooltip_markdown: Markdown tooltip (empty: none)
    :param float tooltip_wrap_width: Tooltip wrap width in pixels
    :param bool tooltip_allowed: False: no tooltip this frame
@@ -289,13 +289,13 @@ The same, in ``imgee``:
 
    As :func:`markdown.button`.
 
-.. py:function:: calc_markdown_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> ImVec2
+.. py:function:: calc_markdown_size(markdown_text, wrap_width=0.0, font_scale=0.0, config_override=None) -> imgui.ImVec2
 
    :param str markdown_text: Markdown text
    :param float wrap_width: Wrap width in pixels (0: no wrapping)
    :param float font_scale: Font scale (0: the current one)
    :param MarkdownConfig | None config_override: Configuration for this call (None: the default)
-   :return: ImVec2
+   :return: :class:`imgui.ImVec2`
 
    As :func:`markdown.calc_markdown_size`.
 
@@ -379,14 +379,32 @@ Images
 ------
 
 Images are registered by name, from the bytes of an image file (PNG, JPEG, BMP, GIF or TGA), and can then be used
-by name: as ``![alt](name)`` and ``<img src="name">`` in Markdown, ``<icon name>`` inline, the *icon_name* of
+by name: as ``![alt](name)`` and ``<img src="name">`` in Markdown, the *icon* parameter of
 :doc:`badges and pills <imgee_badges>`, and with :func:`image`. (XPPython3 reads no image files or web addresses
-for Markdown: register the images you use.)::
+embedded in text, for Markdown: register the images you use.) Registration can and should occur outside of the draw callback::
 
   with open(os.path.join(myDir, "logo.png"), "rb") as fp:
       ok, w, h = imgee.register_memory_image("logo", fp.read())
   ...
   imgee.markdown.text_wrapped("![Our logo](logo)\n\nWelcome!")
+
+The bytes need not come from a file. An image you draw -- for example with Pillow, which XPPython3 installs -- works
+the same way, saved as PNG into memory. A pentagon::
+
+  import io
+  import math
+  from PIL import Image, ImageDraw
+
+  size = 64
+  img = Image.new("RGBA", (size, size), (0, 0, 0, 0))                     # transparent background
+  c, r = size / 2, size / 2 - 2
+  points = [(c + r * math.sin(2 * math.pi * k / 5), c - r * math.cos(2 * math.pi * k / 5)) for k in range(5)]
+  ImageDraw.Draw(img).polygon(points, fill=(255, 160, 0, 255))
+  buf = io.BytesIO()
+  img.save(buf, format="PNG")
+  ok, w, h = imgee.register_memory_image("pentagon", buf.getvalue())      # (True, 64, 64)
+  ...
+  imgee.markdown.text("A pentagon: ![pentagon](pentagon)")
 
 .. py:function:: register_memory_image(name, data) -> (bool, int, int)
 
@@ -406,10 +424,14 @@ for Markdown: register the images you use.)::
 
    :return: True if an image is registered with that name.
 
+.. py:function:: memory_image_names() -> list[str]
+
+   :return: The names of the registered images, sorted.
+
 .. py:function:: image(name, size=None) -> bool
 
    :param str name: The image's name
-   :param ImVec2 | None size: Size to draw (None: the image's own)
+   :param imgui.ImVec2 | None size: Size to draw (None: the image's own)
    :return: False if there is no such image
 
    Draw a registered image, as ``imgui.image()`` does.
@@ -417,9 +439,9 @@ for Markdown: register the images you use.)::
 .. py:function:: image_named(name, size=None, uv0=(0.0, 0.0), uv1=(1.0, 1.0), tint_col=(1.0, 1.0, 1.0, 1.0), border_col=(0.0, 0.0, 0.0, 0.0)) -> None
 
    :param str name: Name of a registered memory image
-   :param ImVec2 | None size: Size in pixels, ``ImVec2`` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
-   :param ImVec2 uv0: Texture coordinate of the top left corner
-   :param ImVec2 uv1: Texture coordinate of the bottom right corner
+   :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
+   :param imgui.ImVec2 uv0: Texture coordinate of the top left corner
+   :param imgui.ImVec2 uv1: Texture coordinate of the bottom right corner
    :param Color tint_col: Tint color
    :param Color border_col: Border color (transparent: none)
 

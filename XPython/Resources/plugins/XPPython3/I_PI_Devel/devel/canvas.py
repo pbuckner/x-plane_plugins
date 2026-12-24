@@ -1354,7 +1354,7 @@ class Canvas:
 
     @staticmethod
     def icon_text_w(label: str) -> float:
-        """An imgee.button_icon()'s width: icon, gap, text, padding."""
+        """An imgee.icon_button()'s width, with text: icon, gap, text, padding."""
         style = imgui.get_style()
         return (round(imgui.get_font_size() * 0.9) + style.item_inner_spacing.x
                 + imgui.calc_text_size(label.split("##")[0]).x + 2 * style.frame_padding.x)
@@ -1415,7 +1415,7 @@ class Canvas:
             imgui.same_line()
         imgui.set_cursor_pos_x(max(left, right - total))
         if edited:
-            if imgee.button_icon("Revert##revert", "undo"):
+            if imgee.icon_button("Revert##revert", "undo"):
                 self.revert()
             timed_tooltip.text_md("Back to the last code that drew without an error, and run it" if to_good
                             else "Back to the code that is running")
@@ -1466,7 +1466,7 @@ class Canvas:
 
     def file_button(self) -> None:
         """File [v]: Open... / Save... / Examples >."""
-        if imgee.button_icon("File##file_btn", "caret-up", icon_on_right=True):
+        if imgee.icon_button("File##file_btn", "caret-up", icon_on_right=True):
             imgee.open_popup_at_item("##file", imgee.PopupAnchor.above_item, imgee.PopupAlign.left)   # (the bar is at the bottom)
         timed_tooltip.text_md(f"Open or save a sketch (in `{self.sketch_dir()}`), or start from an example")
         if imgee.begin_anchored_popup("##file"):
@@ -1585,7 +1585,7 @@ class Canvas:
         new = self.output_total - self.output_seen
         label = "Output" + (f"  ({new} new)" if new and not self.show_output else "")
         imgui.push_style_color(imgui.Col_.button, V4(0, 0, 0, 0))   # (a flat strip, not a button)
-        if imgee.button_icon(f"{label}###output_strip", "caret-down" if self.show_output else "caret-right"):
+        if imgee.icon_button(f"{label}###output_strip", "caret-down" if self.show_output else "caret-right"):
             self.show_output = not self.show_output
             self.save_prefs()
         imgui.pop_style_color()

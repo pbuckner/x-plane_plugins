@@ -531,7 +531,7 @@ class Console:
 
         if self.copyNote and imgui.get_time() - self.copyNote[0] < 1.5:
             imgui.begin_tooltip()
-            imgee.text_md(self.copyNote[1])        # (Markdown: <kbd> keycaps)
+            imgee.markdown.text(self.copyNote[1], wrap=False)        # (Markdown: <kbd> keycaps)
             imgui.end_tooltip()
 
         if self.scrollToBottom:
@@ -1249,7 +1249,7 @@ class Console:
                 for text in row:
                     imgui.table_next_column()
                     imgui.push_style_color(imgui.Col_.text, COLORS['info'])
-                    imgee.text_wrapped_md(text)    # (Markdown: <kbd> keycaps; wrapped in narrow columns)
+                    imgee.markdown.text(text)    # (Markdown: <kbd> keycaps; wrapped in narrow columns)
                     imgui.pop_style_color()
             imgui.end_table()
 
@@ -1371,8 +1371,8 @@ class Console:
         imgui.separator()
         count = f'{self.searchSel + 1} of {len(matches)}  ·  ' if matches else ''
         imgui.push_style_color(imgui.Col_.text, COLORS['info'])
-        imgee.text_md(f'{count}<kbd>Enter</kbd>: use  ·  <kbd>Ctrl+S</kbd> <kbd>↑</kbd>: older  <kbd>↓</kbd>: newer  ·  '
-                      '<kbd>Ctrl+G</kbd>: cancel')
+        imgee.markdown.text(f'{count}<kbd>Enter</kbd>: use  ·  <kbd>Ctrl+S</kbd> <kbd>↑</kbd>: older  <kbd>↓</kbd>: newer  ·  '
+                      '<kbd>Ctrl+G</kbd>: cancel', wrap=False)
         imgui.pop_style_color()
         imgui.end_tooltip()
 

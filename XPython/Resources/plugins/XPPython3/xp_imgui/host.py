@@ -60,6 +60,16 @@ def _focusLog(host: Any, what: str) -> None:
         xp.log(f"[xp_imgui focus] {type(host).__name__} {getattr(host, 'windowID', None)}: {what}")
 
 
+# The host whose draw callback is running, None outside one. ImGee asks about "the window being drawn" through
+# callbacks which take no arguments (VR laser wand, window being moved): see _adapter_bundle.install_host_hooks().
+_drawingHost: Optional["ImguiHost"] = None
+
+
+def drawingHost() -> Optional["ImguiHost"]:
+    """The ImguiHost whose draw callback is running, or None."""
+    return _drawingHost
+
+
 class ImguiHost:
     def __init__(self: Self, draw: Optional[Callable] = None, refCon: Optional[Any] = None,
                  contentType: int = xp.WindowContentTypeOpenGL,
@@ -121,6 +131,11 @@ class ImguiHost:
         self._keyboardReleased = False  # focus lost to something else: don't re-take it (see drawFrame())
         self._hadFocus = False          # keyboard focus at the previous frame (see drawFrame())
         self._lastFrameTime: Optional[float] = None   # see drawFrame(): io.delta_time
+        self._mouseInput = False        # setMouse() since the last frame (Window's VR cursor watchdog)
+        # What ImGee's host callbacks answer for this host while it draws (see drawingHost()); a Window
+        # refreshes them each frame, before drawFrame(): an avionics device is never in VR, nor moved.
+        self.vrWand = False             # in VR, pointed at with a laser wand (no hover between clicks)
+        self.windowMoving = False       # being moved or resized
         self.imgui_context = None
         self.renderer: Any = None   # set below; declared first so delete() is safe if __init__ raises
 
@@ -266,7 +281,12 @@ class ImguiHost:
             if self.theme is not None:     # a shared theme (themes.SharedTheme): before begin, so the
                 self.theme.follow()        # window background is already in the new colors
             adapter.begin_frame(width, height, self.scrollingAllowed)
-            self.callUserDraw()
+            global _drawingHost
+            outer, _drawingHost = _drawingHost, self     # (a window may draw from inside another's callback)
+            try:
+                self.callUserDraw()
+            finally:
+                _drawingHost = outer
             drawData = adapter.end_frame()
 
             if self.imgui_context is not None:
@@ -326,6 +346,7 @@ class ImguiHost:
         """
         if self.imgui_context is not None:
             self.adapter.set_current_context(self.imgui_context)
+        self._mouseInput = True
         self.adapter.set_mouse_pos(self.io, imguiX, imguiY)
         if down is not None:
             self.setMouseButton(down)

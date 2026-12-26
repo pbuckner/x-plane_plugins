@@ -53,6 +53,7 @@ from types import ModuleType
 from typing import Any, Optional, Self, Callable, Union
 from collections import namedtuple
 import sys
+import time
 
 from XPPython3 import xp
 from XPPython3.xp_typing import XPLMWindowID, XPLMCursorStatus, XPLMFlightLoopID
@@ -76,6 +77,17 @@ CreateWindow_t = namedtuple('CreateWindow_t', ['left', 'top', 'right', 'bottom',
 # flight loop is not destroyed from within its own callback, so it is destroyed on the next
 # setOnClose() / delete() made from outside one.
 _orphanLoops: list = []
+
+
+_vr3dMouseRef: Any = None       # sim/graphics/VR/using_3d_mouse, found on first use (False: not found)
+
+
+def _vrUsing3dMouse() -> bool:
+    """X-Plane's VR 3D mouse cursor is on: VR pointing hovers like a desktop mouse (no laser wand)."""
+    global _vr3dMouseRef
+    if _vr3dMouseRef is None:
+        _vr3dMouseRef = xp.findDataRef("sim/graphics/VR/using_3d_mouse") or False
+    return bool(_vr3dMouseRef) and xp.getDatai(_vr3dMouseRef) != 0
 
 
 def _reapOrphanLoops() -> None:
@@ -111,6 +123,15 @@ class Window(ImguiHost):
         self.mRight = 0
         self.mTop = 0
         self.mBottom = 0
+
+        # VR (see auditVrMouse()) and window moves (see imguiDrawWindow())
+        self._wasInVR = False
+        self._vrCursorActive = False
+        self._vrIdleFrames = 0
+        self._vrIdleSeconds = 0.0
+        self._vrLastAudit: Optional[float] = None
+        self._lastGeometry: Optional[tuple] = None
+        self._movedAt = -1.0e9
 
         # Builds the imgui context and the renderer. Must run before createWindowEx:
         # the window can be drawn as soon as it exists.
@@ -262,8 +283,23 @@ class Window(ImguiHost):
         geom = xp.getWindowGeometry(windowID)
         if geom is not None:
             (self.mLeft, self.mTop, self.mRight, self.mBottom) = geom
-        if self.useCursors:
+        inVR = bool(xp.windowIsInVR(windowID))
+        if inVR != self._wasInVR:                    # into or out of VR: forget where the pointer was
+            self._wasInVR = inVR
+            self._resetVrWatchdog(False)
+            self.invalidateMouse()
+        if inVR:
+            self.auditVrMouse()
+        elif self.useCursors:
             self.auditMouse()
+        # For ImGee's host callbacks (host.drawingHost()): a laser wand cannot hover; a moved window must not
+        # show tooltips -- X-Plane moves it with the mouse, so the pointer stays still over one widget.
+        self.vrWand = inVR and not _vrUsing3dMouse()
+        now = time.perf_counter()
+        if geom is not None and self._lastGeometry is not None and geom != self._lastGeometry and not inVR:
+            self._movedAt = now
+        self._lastGeometry = geom
+        self.windowMoving = now - self._movedAt < self.MOVE_HOLD_SECONDS
         self.drawFrame()
 
     def imguiHandleMouseClick(self: Self, _inWindowID: int, x: int, y: int, inMouse: int, _inRefCon: Any) -> int:
@@ -318,6 +354,36 @@ class Window(ImguiHost):
             return False
         return (x < self.mLeft + self.RESIZE_LEFT or x > self.mRight - self.RESIZE_RIGHT
                 or y > self.mTop - self.RESIZE_TOP or y < self.mBottom + self.RESIZE_BOTTOM)
+
+    # A VR pointer leaves no trace when it stops: X-Plane calls the cursor callback while a VR controller's
+    # ray is on the window, and a laser wand's ray only while clicking. With no input for this long (and no
+    # button down), the pointer is gone: tell ImGui. (A VR 3D mouse streams positions while it hovers.)
+    VR_IDLE_FRAMES, VR_IDLE_SECONDS = 3, 0.08
+    # After the window's position or size last changed, it counts as moving this long (tooltips stay hidden).
+    MOVE_HOLD_SECONDS = 0.25
+
+    def _resetVrWatchdog(self: Self, active: bool) -> None:
+        self._vrCursorActive = active
+        self._vrIdleFrames = 0
+        self._vrIdleSeconds = 0.0
+
+    def auditVrMouse(self: Self) -> None:
+        """Each frame in VR: the VR counterpart of auditMouse() (which cannot work there: the global mouse
+        location is the desktop's). See VR_IDLE_FRAMES."""
+        now = time.perf_counter()
+        dt = now - self._vrLastAudit if self._vrLastAudit is not None else 0.0
+        self._vrLastAudit = now
+        if self._mouseDown or self._mouseInput:
+            self._mouseInput = False
+            self._resetVrWatchdog(True)
+            return
+        if not self._vrCursorActive:
+            return
+        self._vrIdleFrames += 1
+        self._vrIdleSeconds += min(dt, 0.25)
+        if self._vrIdleFrames >= self.VR_IDLE_FRAMES and self._vrIdleSeconds >= self.VR_IDLE_SECONDS:
+            self._resetVrWatchdog(False)
+            self.invalidateMouse()
 
     def auditMouse(self: Self) -> None:
         """Each frame: if the mouse has left our content, tell ImGui. X-Plane stops calling

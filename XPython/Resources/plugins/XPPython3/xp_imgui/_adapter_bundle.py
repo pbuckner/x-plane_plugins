@@ -65,6 +65,39 @@ def _clipboard_set(_ctx: Any, text: str) -> None:
         _loge('[xp_imgui] writing the clipboard failed')
 
 
+# ImGee asks its host about "the window being drawn" through callbacks which take no arguments: is the pointer
+# a VR laser wand (it cannot hover: a tooltip opened by a click stays open; choice controls step at most every
+# 0.4 s, as a VR thumbstick repeats fast), and is the window being moved (tooltips hidden). As ImgWindow
+# (ImgWindow's contrib/imgee.h). Each host keeps its answers in vrWand / windowMoving, refreshed every frame.
+VR_WAND_WHEEL_INTERVAL = 0.4
+_hooksInstalled = False
+
+
+def install_host_hooks(imgee: ModuleType) -> None:
+    """Register the callbacks, once per load of this module (a reload replaces them). Needs imgee 1.7.2+."""
+    global _hooksInstalled
+    tt = imgee.timed_tooltip
+    if _hooksInstalled or not hasattr(tt, "set_host_hoverless_pointer_callback"):
+        return
+    _hooksInstalled = True
+    from .host import drawingHost
+
+    def vr_wand() -> bool:
+        host = drawingHost()
+        return host is not None and host.vrWand
+
+    def window_moving() -> bool:
+        host = drawingHost()
+        return host is not None and host.windowMoving
+
+    def wheel_interval() -> float:
+        return VR_WAND_WHEEL_INTERVAL if vr_wand() else 0.0
+
+    tt.set_host_hoverless_pointer_callback(vr_wand)
+    tt.set_host_window_moving_callback(window_moving)
+    imgee.set_discrete_wheel_min_interval_callback(wheel_interval)
+
+
 class BundleAdapter:
     """The imgui-bundle package's ImGui, with the imgee package."""
     name = BUNDLE
@@ -80,6 +113,12 @@ class BundleAdapter:
             if vk is not None:
                 self._keymap[int(vk) & 0xff] = getattr(imgui.Key, keyName)
         self._pressed: set[Any] = set()
+        imgee = self.import_imgee()
+        if imgee is not None:
+            try:
+                install_host_hooks(imgee)
+            except Exception:  # pylint: disable=broad-except
+                _loge('[xp_imgui] could not register ImGee host callbacks (VR, window moves)')
 
     @staticmethod
     def _import() -> ModuleType:
@@ -176,22 +215,28 @@ class BundleAdapter:
             io.fonts.add_font_from_file_ttf(dejavu, size, cfg)
 
     def set_font_roles(self, io: Any, size: float) -> None:
-        """Markdown's bold, italic, bold-italic and code fonts -- ImGee's font roles, one set per context --
-        from ImGee's Roboto set. Without them Markdown draws **bold** in the body font and *italic* greyed
+        """Markdown's bold, italic, bold-italic, code and heading fonts, and small text -- ImGee's font roles, one set
+        per context -- from ImGee's Roboto set. Without them Markdown draws **bold** in the body font and *italic* greyed
         out. Each gets Font Awesome's icons merged in too (so an icon inside **bold** or `code` still draws).
         A plugin can replace any of them: imgee.set_font_role(role, font)."""
         imgee = self.import_imgee()                         # (lazy: the context must be current)
         if imgee is None:
             return
         R, set_font_role = imgee.ImFontRole, imgee.set_font_role
-        for role, name in ((R.bold, "Roboto-Bold.ttf"), (R.italic, "Roboto-Italic.ttf"),
-                           (R.bold_italic, "Roboto-BoldItalic.ttf"), (R.monospace, "RobotoMono-Regular.ttf")):
+        # (small, title and bold_large -- Markdown's ## and # -- too: ImGee guesses an unset one by atlas position)
+        for role, name, scale in ((R.bold, "Roboto-Bold.ttf", 1.0), (R.italic, "Roboto-Italic.ttf", 1.0),
+                                  (R.bold_italic, "Roboto-BoldItalic.ttf", 1.0),
+                                  (R.monospace, "RobotoMono-Regular.ttf", 1.0), (R.small, "Roboto-Regular.ttf", 0.85),
+                                  (R.title, "Roboto-Bold.ttf", 1.25), (R.bold_large, "Roboto-Bold.ttf", 1.5),
+                                  (R.heading3, "Roboto-Bold.ttf", 1.12)):
             path = os.path.join(imgee.FONT_DIR, name)
             if os.path.exists(path):
-                font = io.fonts.add_font_from_file_ttf(path, size)
+                font = io.fonts.add_font_from_file_ttf(path, size * scale)
                 if font is not None:
-                    self.merge_font_awesome(io, size)
+                    self.merge_font_awesome(io, size * scale)
                     set_font_role(role, font)
+                    if role == R.monospace:
+                        set_font_role(R.monospace_medium, font)
 
     # ---- frame ---------------------------------------------------------------
 

@@ -1380,7 +1380,7 @@ class Canvas:
                 imgui.table_next_row()
                 for text in row:
                     imgui.table_next_column()
-                    imgee.text_wrapped_md(text)    # (Markdown: <kbd> keycaps; wrapped in narrow columns)
+                    imgee.markdown.text(text)    # (Markdown: <kbd> keycaps; wrapped in narrow columns)
             imgui.end_table()
 
     # ---- the status bar: what is running at the left, the controls at the right -----
@@ -1434,7 +1434,7 @@ class Canvas:
         if self.error:
             first = self.error.split("\n", 1)[0]
             imgui.text_colored(RED, first)
-            timed_tooltip.text_unformatted(self.error)              # all of it: a traceback as is, not Markdown
+            timed_tooltip.text(self.error, wrap=False)              # all of it: a traceback as is, not Markdown
             if self.ns is not None and self.draw_error is None:
                 imgui.same_line()
                 imgui.text_disabled("(the previous code is still running)")
@@ -1445,7 +1445,7 @@ class Canvas:
             if self.warning:
                 imgui.same_line()
                 imgui.text_colored(AMBER, f"· unbalanced {self.UNBALANCED}, recovered")
-                timed_tooltip.text_unformatted(self.warning)
+                timed_tooltip.text(self.warning, wrap=False)
             if self.applied_source != self.source:
                 imgui.same_line()
                 imgui.text_colored(AMBER, "· edited" + (" (auto-apply pending)" if self.auto_apply and self.dirty_at else ""))
@@ -1454,7 +1454,7 @@ class Canvas:
         if self.current_file:
             imgui.same_line()
             imgui.text_disabled(f"· {os.path.basename(self.current_file)}")
-            timed_tooltip.text_unformatted(self.current_file)
+            timed_tooltip.text(self.current_file, wrap=False)
         if self.editor.active:
             where = f"Ln {self.editor.line}, Col {self.editor.col}"
             w = imgui.calc_text_size(where).x

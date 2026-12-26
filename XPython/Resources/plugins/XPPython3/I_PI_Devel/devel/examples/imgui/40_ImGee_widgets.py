@@ -8,7 +8,7 @@ def enable():
 
 
 def draw(windowID, refCon):
-    markdown.text_wrapped("**ImGee** widgets. *Double-click* a knob to reset it; the wheel turns it too.")
+    markdown.text("**ImGee** widgets. *Double-click* a knob to reset it; the wheel turns it too.")
     _, STATE.volume = imgee.knob_percent("Volume", STATE.volume, v_default=0.6)
     imgui.same_line()
     _, STATE.heading = imgee.knob("HDG", STATE.heading, 0.0, 359.0, 180.0, "%.0f")

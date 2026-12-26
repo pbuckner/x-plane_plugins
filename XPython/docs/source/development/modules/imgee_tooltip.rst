@@ -11,7 +11,7 @@ To use::
   # or
   from imgee import timed_tooltip
 
-Tooltips which stay put.
+ImGee tooltips stay put:
 ImGui's own tooltips follow the mouse every frame; an ImGee tooltip appears after a short dwell, then stays where it
 appeared, so it can be read comfortably. It is kept inside the window, closes when the mouse leaves the item (after a
 short grace period) or the mouse wheel moves, and closes on its own after a time which grows with the length of its
@@ -26,210 +26,164 @@ Call a tooltip function right after the item it describes::
 
 Timing is counted in frames (*cycles*), not seconds.
 
-Each function takes an optional *config*: a :class:`TooltipConfig` for that tooltip alone. Without one, the default
-set by :func:`set_default_tooltip_config` is used, or ImGee's built-in one. Each returns True while the tooltip is
-shown.
+* **Wrapping**: Normally, tooltips wrap based on the *default_wrap_width*, defined by the default :class:`TooltipConfig` (or the *config* passed
+  in with the function).
+  Tooltips *also* wrap for each new line in tooltip text, and will wrap to fit the screen. You can turn off wrapping, except at
+  line breaks, by setting ``wrap=False``.
+
+* **Toggle**:  Normally, a tooltip shows once the mouse has rested on the item for *hover_delay_cycles*, and hides when the mouse
+  a) leaves the item, b) when the item is clicked, or c) after its display time. With ``toggle_on_click=True``, a click on the item
+  also shows the tooltip at once, and the next click hides it. This can be useful on small ``ⓘ`` information links. (Set
+  *hover_delay_cycles* negative in its config for a tooltip shown only by clicking.) Some ImGee widgets already work this
+  way: :func:`imgee.button`, :func:`imgee.icon`, :func:`imgee.badge`, :func:`imgee.kbd`, :func:`imgee.knob` and the
+  mouse-wheel controls. The parameter default, ``toggle_on_click=None``, leaves the toggle behavior to the item's
+  default behavior; ``toggle_on_click=False`` turns toggle off. You'll rarely set this parameter. (The proxy
+  functions take plain True / False, and a click counts only when you pass *is_clicked*: see `Tooltips for Any Item`_.)
+
+* **Config**: Each function takes an optional *config*: a :class:`TooltipConfig` for that tooltip alone. Without one, the default
+  set by :func:`set_default_tooltip_config` is used, or ImGee's built-in one. Each returns True while the tooltip is
+  shown.
 
 Tooltips for the Preceding Item
 -------------------------------
 
-.. py:function:: text(text, config=None) -> bool
+.. py:function:: text(text, wrap=True, toggle_on_click=None, config=None) -> bool
+                 text_md(text, wrap=True, toggle_on_click=None, config=None) -> bool
 
-   :param str text: Text
+   :param str text: plain or markdown text
+   :param bool wrap: True: wrapped at the config's width (``default_wrap_width``); False: never wrapped, each line of
+      the text one line of the tooltip -- for preformatted text such as a traceback
+   :param bool | None toggle_on_click: True: a click on the item shows or hides the tooltip at once; False: never;
+      None: as the item decides
    :param TooltipConfig | None config: Tooltip configuration (None: the default)
    :return: bool -- True while the tooltip is shown
 
-   A plain-text tooltip for the preceding item.
-
-.. py:function:: text_unformatted(text, config=None) -> bool
-
-   :param str text: Text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   As :func:`text`, for preformatted text such as a traceback (never wrapped).
-
-.. py:function:: text_md(markdown_text, config=None) -> bool
-
-   :param str markdown_text: Markdown text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   A Markdown tooltip for the preceding item.
-
-.. py:function:: text_md_unformatted(markdown_text, config=None) -> bool
-
-   :param str markdown_text: Markdown text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   As :func:`text_md`.
-
-   Aliases:
-
-   .. py:function:: timed_tooltip.markdown.text_unformatted(...)
-                    markdown.timed_tooltip.text_unformatted(...)
-
-.. py:function:: text_md_link(markdown_text, config=None) -> bool
-
-   :param str markdown_text: Markdown text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   As :func:`text_md`; in addition, clicking the item shows or hides the tooltip at once. Useful on
-   small ``(i)``-style information links.
-
-.. py:function:: text_link(text, config=None) -> bool
-
-   :param str text: Text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   As :func:`text`; in addition, clicking the item shows or hides the tooltip at once.
-
-.. py:function:: timed_tooltip_md(text, config=None) -> bool
-
-   :param str text: Text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   As :func:`text_md`.
-
-.. py:function:: toggle_on_click(enable=True) -> None
-
-   :param bool enable: False: clicking does not show the tooltip
-
-   Make the preceding item show its tooltip at once when clicked, and hide it on the next click (hovering still
-   shows it after the usual delay)::
+   A plain-text, or markdown-text tooltip for the preceding item::
 
      imgui.button("Engine")
-     imgee.timed_tooltip.toggle_on_click()
-     imgee.timed_tooltip.text("N1 92%, EGT 640")
+     imgee.timed_tooltip.text("Toggle display of engine EGT")
+     imgee.timed_tooltip.text_md("**Toggle** display of engine <color=red>EGT</color>")
+   
+   .. image:: /images/imgee_tooltip_text.png
 
+   .. image:: /images/imgee_tooltip_text_md.png
+   
 
-C++ also names the Markdown tooltips in sub-namespaces, available here as sub-modules:
-``timed_tooltip.markdown`` (``ImGui::TimedTooltip::Markdown``, also ``timed_tooltip.md``) and
-``imgee.markdown.timed_tooltip`` (``ImGui::Markdown::TimedTooltip``):
+.. py:function:: stationary_tooltip(str_id, toggle_on_click=None, is_clicked=None, config=None)
 
-.. py:currentmodule:: imgee.timed_tooltip.markdown
-
-.. py:function:: text(markdown_text, config=None) -> bool
-
-   :param str markdown_text: Markdown text
+   :param str | int str_id: A unique id for the tooltip
+   :param bool | None toggle_on_click: As :func:`text`
+   :param bool | None is_clicked: Whether the item was clicked this frame (None: ``imgui.is_item_clicked()``)
    :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
+   :return: a context manager giving True while the tooltip is shown
 
-   As :func:`~imgee.timed_tooltip.text_md` (``ImGui::TimedTooltip::Markdown``).
+   A stationary tooltip for the preceding item, with any ImGui content. Be sure to include the *shown* conditional
+   to draw the content when True. The content is not wrapped for you: use ``imgui.text_wrapped()`` (with
+   ``imgui.push_text_wrap_pos()``) for long text.
+   This safely implements :func:`begin_stationary_tooltip` / :func:`end_stationary_tooltip`::
 
-.. py:function:: text_link(markdown_text, config=None) -> bool
+     imgui.button("Engine")
+     with imgee.timed_tooltip.stationary_tooltip("engine_tip") as shown:
+         if shown:
+             imgui.text(f"EGT: {egt:.0f} C")
+             imgui.progress_bar(egt / 900, imgui.ImVec2(150, 14))
 
-   :param str markdown_text: Markdown text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
+   .. image:: /images/imgee_stationary_tooltip.gif
+              
+   The same without the context manager:
 
-   As :func:`~imgee.timed_tooltip.text_md_link` (``ImGui::TimedTooltip::Markdown``).
+   .. py:function:: begin_stationary_tooltip(str_id, toggle_on_click=None, is_clicked=None, config=None) -> bool
 
-.. py:currentmodule:: imgee.markdown.timed_tooltip
+      :param str | int str_id: A unique id for the tooltip
+      :param bool | None toggle_on_click: As :func:`text`
+      :param bool | None is_clicked: Whether the item was clicked this frame (None: ``imgui.is_item_clicked()``)
+      :param TooltipConfig | None config: Tooltip configuration (None: the default)
 
-.. py:function:: text(markdown_text, config=None) -> bool
+      A stationary tooltip for the preceding item, with any ImGui content. When it returns True, draw the content,
+      then call :func:`end_stationary_tooltip` with the same id::
 
-   :param str markdown_text: Markdown text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
+        imgui.button("Engine")
+        if imgee.timed_tooltip.begin_stationary_tooltip("engine_tip"):
+            imgui.text(f"EGT: {egt:.0f} C")
+            imgui.progress_bar(egt / 900, imgui.ImVec2(150, 14))
+            imgee.timed_tooltip.end_stationary_tooltip("engine_tip")
 
-   As :func:`timed_tooltip.text_md <imgee.timed_tooltip.text_md>` (``ImGui::Markdown::TimedTooltip``).
+   .. py:function:: end_stationary_tooltip(str_id=None) -> None
 
-.. py:function:: text_link(markdown_text, config=None) -> bool
+      :param str | int | None str_id: The id given to the begin call (here or in `Tooltips for Any Item`_); None: the most recent one
 
-   :param str markdown_text: Markdown text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   As :func:`timed_tooltip.text_md_link <imgee.timed_tooltip.text_md_link>` (``ImGui::Markdown::TimedTooltip``).
-
-.. py:currentmodule:: imgee.timed_tooltip
+      End a tooltip whose begin call returned True.
 
 
 Tooltips for Any Item
 ---------------------
 
-The functions above work for the ImGui item drawn just before them. These take the item's identity and hover state
-explicitly -- for example for a disabled item, which ImGui does not report as hovered.
+The functions above work for the ImGui item drawn just before them. The following *proxy* functions
+determine the trigger state for the tooltip explicitly -- for example for a disabled item, which ImGui does not report as hovered.
 
-.. py:function:: text_proxy(str_id, is_hovered, text, config=None) -> bool
-
-   :param str | int str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :param bool is_hovered: Whether the item is hovered (e.g. ``imgui.is_item_hovered()``)
-   :param str text: Text
-   :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :return: bool
-
-   A tooltip for any item: you give its id and whether it is hovered. For example, for a disabled item, which ImGui
-   does not report as hovered::
-
-     imgui.begin_disabled(not self.can_revert)
-     imgui.button("Revert")
-     imgui.end_disabled()
-     imgee.timed_tooltip.text_proxy("##revert_tip", imgui.is_item_hovered(imgui.HoveredFlags_.allow_when_disabled),
-                                    "Back to the last saved version")
-
-.. py:function:: text_md_proxy(str_id, is_hovered, markdown_text, config=None, is_clicked=False, toggle_on_click=False) -> bool
+.. py:function:: text_proxy(str_id, is_hovered, text, wrap=True, toggle_on_click=False, is_clicked=False, config=None) -> bool
+                 text_md_proxy(str_id, is_hovered, text, wrap=True, toggle_on_click=False, is_clicked=False, config=None) -> bool
 
    :param str | int str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :param bool is_hovered: Whether the item is hovered (e.g. ``imgui.is_item_hovered()``)
-   :param str markdown_text: Markdown text
+   :param bool is_hovered: Trigger display of tooltip (see below).
+   :param str text: plain or markdown text
+   :param bool wrap: As :func:`text`
+   :param bool toggle_on_click: True: a click (*is_clicked*) shows or hides the tooltip at once; False: a click only hides it
+   :param bool is_clicked: Whether to count this frame as a click, which hides a shown tooltip (see *toggle_on_click*)
    :param TooltipConfig | None config: Tooltip configuration (None: the default)
-   :param bool is_clicked: Whether the item was clicked this frame
-   :param bool toggle_on_click: True: a click shows or hides the tooltip
-   :return: bool
+   :return: bool -- True while the tooltip is shown
 
-   As :func:`text_proxy`, with Markdown text.
+   Your code determines the trigger for displaying the tooltip. It could be as simple as using
+   :func:`imgui.is_item_hovered(imgui.HoveredFlags_.allow_when_disabled)<imgui.is_item_hovered>`, which looks
+   at the previous item *even when the item is disabled*.
 
-.. py:function:: text_proxy_toggle(id, is_hovered, toggle_on_click, text) -> bool
+   Or, get current mouse position and calculate a hot spot, perhaps over part of an image or drawing. In
+   this case, add *is_clicked* to hide on click::
 
-   :param int id: Item id (``int`` ImGuiID)
-   :param bool is_hovered: Whether the item is hovered (e.g. ``imgui.is_item_hovered()``)
-   :param bool toggle_on_click: True: a click shows or hides the tooltip
-   :param str text: Text
-   :return: bool
+     mx, my = imgui.get_mouse_pos()
+     hot = imgui.is_window_hovered() and x0 <= mx < x1 and y0 <= my < y1
+     is_clicked = hot and imgui.is_mouse_clicked(0)  # hide on click?
+     imgee.timed_tooltip.text_proxy("tt", hot, "This is a tooltip", is_clicked=is_clicked)
 
-   As :func:`text_proxy`, optionally shown or hidden by clicking.
-
-
-Custom Content
---------------
-
-.. py:function:: begin_stationary_tooltip(str_id, config_override=None) -> bool
+.. py:function:: stationary_tooltip_proxy(str_id, is_hovered, toggle_on_click=False, is_clicked=False, config=None)
 
    :param str | int str_id: A unique id for the tooltip
-   :param TooltipConfig | None config_override: Configuration (None: the default)
+   :param bool is_hovered: As :func:`text_proxy`
+   :param bool toggle_on_click: As :func:`text_proxy`
+   :param bool is_clicked: As :func:`text_proxy`
+   :param TooltipConfig | None config: Tooltip configuration (None: the default)
+   :return: a context manager giving True while the tooltip is shown
 
-   A stationary tooltip for the preceding item, with any ImGui content. When it returns True, draw the content,
-   then call :func:`end_stationary_tooltip` with the same id::
+   As :func:`stationary_tooltip`, with the trigger given as for :func:`text_proxy`. Be sure to include the *shown*
+   conditional to draw the content when True.
+   This safely implements :func:`begin_stationary_tooltip_proxy` / :func:`end_stationary_tooltip`.
 
-     imgui.button("Engine")
-     if imgee.timed_tooltip.begin_stationary_tooltip("engine_tip"):
-         imgui.text(f"EGT: {egt:.0f} C")
-         imgui.progress_bar(egt / 900, imgui.ImVec2(150, 14))
-         imgee.timed_tooltip.end_stationary_tooltip("engine_tip")
+   .. py:function:: begin_stationary_tooltip_proxy(str_id, is_hovered, toggle_on_click=False, is_clicked=False, config=None) -> bool
 
-.. py:function:: begin_stationary_tooltip_proxy(str_id, is_hovered, config_override=None) -> bool
+      :param str | int str_id: A unique id for the tooltip
+      :param bool is_hovered: As :func:`text_proxy`
+      :param bool toggle_on_click: As :func:`text_proxy`
+      :param bool is_clicked: As :func:`text_proxy`
+      :param TooltipConfig | None config: Tooltip configuration (None: the default)
 
-   :param str | int str_id: A unique id for the tooltip
-   :param bool is_hovered: Whether the item counts as hovered
-   :param TooltipConfig | None config_override: Configuration (None: the default)
+      As :func:`begin_stationary_tooltip`, with the trigger given as for :func:`text_proxy`.
 
-   As :func:`begin_stationary_tooltip`, for any item (see `Tooltips for Any Item`_).
 
-.. py:function:: end_stationary_tooltip(str_id=None) -> None
-
-   :param str | int | None str_id: The id given to the begin call; None: the most recent one
-
-   End a tooltip whose begin call returned True.
+Other Functions
+---------------
 
 .. py:function:: clear_active_tooltip() -> None
 
    Close any tooltip shown in the current window.
+
+.. py:function:: mark_item_interacted(hash_id=0, config=None) -> None
+
+   :param int hash_id: The item's ImGuiID (0: the preceding item)
+   :param TooltipConfig | None config: Tooltip configuration (None: the default)
+
+   Tell the tooltips that the user has used an item -- as ImGee's own widgets do when they are clicked, dragged
+   or wheeled. Its tooltip closes and stays hidden as set by :attr:`TooltipConfig.suppress_after_interaction`.
+   Call it after your own control, when it changes.
 
 
 Configuration
@@ -256,9 +210,6 @@ Configuration
    A copy of the configuration in use: the one set with :func:`set_default_tooltip_config`, or ImGee's built-in one.
    Change the copy and pass it to a tooltip, or set it as the default.
 
-   Alias:
-
-   .. py:function:: get_config(...)
 
 .. py:function:: get_default_font_scale_policy() -> TooltipFontScalePolicy
 
@@ -274,10 +225,6 @@ Configuration
 
    .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
       windows. Refrain from using it; use per-widget settings where possible.
-
-   Alias:
-
-   .. py:function:: set_font_scale_policy(...)
 
 
 .. py:class:: TooltipConfig()
@@ -298,7 +245,7 @@ Configuration
       :type: int
 
       Frames the mouse must rest on the item before the tooltip appears (default 25). Values from 0 to 5 are treated as
-      6; a negative value disables hovering altogether, for tooltips shown only by clicking (:func:`text_md_link`).
+      6; a negative value disables hovering altogether, for tooltips shown only by clicking (``toggle_on_click=True``).
 
    .. py:attribute:: max_display_cycles
       :type: int
@@ -319,6 +266,28 @@ Configuration
       :type: bool
 
       Keep the tooltip open while the mouse moves slightly (default True).
+
+   .. py:attribute:: suppress_after_interaction
+      :type: bool
+
+      After the item is clicked, dragged, wheeled or typed into, show no tooltip until the mouse leaves it and
+      *dismiss_cooldown_sec* has passed (default True).
+
+   .. py:attribute:: dismiss_cooldown_sec
+      :type: float
+
+      Seconds after the last interaction before hovering shows the tooltip again (default 5.0; 0 or less: as soon as
+      the mouse leaves the item). A tooltip whose text changes shows at once.
+
+   .. py:attribute:: pin_click_toggled_tooltips
+      :type: bool
+
+      Tooltips opened by clicking stay longer, by *click_pin_timeout_multiplier* (default True).
+
+   .. py:attribute:: click_pin_timeout_multiplier
+      :type: float
+
+      How much longer a clicked-open tooltip stays (default 2.0, not below 1.0).
 
    .. py:attribute:: default_wrap_width
       :type: float

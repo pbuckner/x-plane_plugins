@@ -29,7 +29,7 @@ fonts belong to the window's ImGui::
           imgee.set_font_role(imgee.ImFontRole.monospace, atlas.add_font_from_file_ttf(mono_ttf, 15))
           refCon['fonts'] = True
       imgee.mono_text("sim/cockpit2/gauges/indicators/airspeed_kts_pilot")
-      imgee.text_md("**Bold** now uses the bold font")
+      imgee.markdown.text("**Bold** now uses the bold font")
 
 ImGee's own fonts -- Roboto Regular, Bold, Italic, Bold Italic, Medium, Light, and Roboto Mono -- are in the
 folder ``imgee.FONT_DIR``::
@@ -40,8 +40,8 @@ folder ``imgee.FONT_DIR``::
 A role with no font of its own falls back to a related one: for example, ``heading1`` uses ``bold_large``, then
 ``title``; ``tiny`` uses ``small``.
 
-If a window has no font roles when imgee is first used in one of its frames, imgee loads ImGee's Roboto Bold,
-Italic, Bold Italic and Roboto Mono and assigns them -- without them, Markdown would show **bold** in the body font
+If a window has no font roles when imgee is first used in one of its frames, imgee loads ImGee's Roboto fonts
+and assigns them (see :func:`load_fonts`) -- without them, Markdown would show **bold** in the body font
 and *italic* greyed out. Assigning any role yourself (:func:`set_font_role`), before or during the first frame,
 turns this off for that window. (xp_imgui windows assign these fonts themselves.)
 
@@ -116,7 +116,9 @@ turns this off for that window. (xp_imgui windows assign these fonts themselves.
    :return: bool
 
    Load ImGee's Roboto Bold, Italic, Bold Italic and Roboto Mono into the current window's atlas and assign them as
-   its ``bold``, ``italic``, ``bold_italic`` and ``monospace`` roles. False if a font file is missing. imgee does this
+   its ``bold``, ``italic``, ``bold_italic`` and ``monospace`` (and ``monospace_medium``) roles, with Roboto Regular at
+   0.85 times the size as ``small``, and Roboto Bold at 1.5, 1.25 and 1.12 times as ``bold_large``, ``title`` and
+   ``heading3``: Markdown's ``#``, ``##`` and ``###`` headings. False if a font file is missing. imgee does this
    by itself unless you assign roles first; call it to choose the size.
 
 .. py:function:: clear_font_roles() -> None
@@ -220,6 +222,24 @@ badges, pills, key caps and icons -- for one paragraph, without Markdown's block
    the cost of full Markdown::
 
      imgee.styled_text("Transponder <color=green>ACTIVE</color> on <b>XPDR1</b>")
+
+   The tags, which can be nested (``<b><color=red>text</color></b>``):
+
+   .. list-table::
+      :widths: 25 75
+
+      * - Style
+        - ``<b>``, ``<i>``, ``<mono>``
+      * - Color
+        - ``<color=gold>``, ``<color=#ff8800>``: the colors of :func:`markdown.register_style_tag`, except ``light`` and
+          ``dark``
+      * - Size
+        - ``<tiny>``, ``<small>``, ``<big>``, ``<large>``, ``<huge>``, ``<regular>``, ``<h1>``, ``<h2>``, ``<h3>``
+      * - Badges, icons
+        - ``<badge>``, ``<pill>``, ``<kbd>``, ``<icon name/>``: see :doc:`imgee_badges` and :doc:`imgee_icons`
+
+   Anything else is shown as typed: Markdown such as ``**bold**``, Markdown's other tags, and tags of your own. For those,
+   use :func:`markdown.text`.
 
 .. py:function:: styled_text_unformatted(text) -> None
 

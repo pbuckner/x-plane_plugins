@@ -208,6 +208,16 @@ value is already the default. Without *v_default* (None, the default) there is n
    .. image:: /images/imgee_checkbox.png
       :scale: 50%
 
+.. py:function:: get_default_checkbox_scale() -> float
+                 set_default_checkbox_scale(scale) -> None
+
+   :param float scale: Size of the check box relative to ImGui's (default 0.85; 1.0: ImGui's size)
+
+   Size of the box of every :func:`checkbox` drawn afterwards, so it matches the height of the controls around it.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
+
 
 The Reset Button
 ++++++++++++++++
@@ -788,10 +798,12 @@ You'll use a ``with`` context manager to create the :func:`anchored_popup`, the 
 :func:`open_popup_at_item` or :func:`open_popup_at_pos` to trigger the popup's display. (Using the context manager
 is cleaner, but begin and end functions are also available, see :ref:`begin-and-end-functions`.)      
 
-.. py:function:: anchored_popup(str_id, flags=0)
+.. py:function:: anchored_popup(str_id, flags=0, opaque_popup=True, clamp_to_viewport=True)
 
    :param str str_id: The id given to :func:`open_popup_at_item` or :func:`open_popup_at_pos`
    :param int flags: ImGui window flags (:class:`imgui.WindowFlags_`)
+   :param bool opaque_popup: True: a fully opaque background, even with a translucent theme
+   :param bool clamp_to_viewport: True: kept on screen -- slid sideways, flipped above or below the item, or scrolled
    :return: a context manager giving True while the popup is open
 
    Draw a popup opened with :func:`open_popup_at_item` (or :func:`open_popup_at_pos`), placed where that asked::
@@ -819,12 +831,14 @@ is cleaner, but begin and end functions are also available, see :ref:`begin-and-
    .. image:: /images/imgee_popup.gif
       :scale: 100%
 
-.. py:function:: open_popup_at_item(str_id, anchor=PopupAnchor.auto, align=PopupAlign.auto, popup_flags=0) -> bool
+.. py:function:: open_popup_at_item(str_id, anchor=PopupAnchor.auto, align=PopupAlign.auto, popup_flags=0, anchor_gap_y=None) -> bool
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
    :param PopupAnchor anchor: Popup position: :class:`PopupAnchor` (e.g. above or below item, or auto)
    :param PopupAlign align: Alignment to the item: :class:`PopupAlign` (e.g., left, right, center relative the item, or auto)
    :param int popup_flags: ImGui popup flags (:class:`imgui.PopupFlags_`)
+   :param float | None anchor_gap_y: Vertical gap in pixels between the item and the popup
+      (None: the global default, :func:`get_default_popup_anchor_gap`)
    :return: bool
 
    Open popup defined by *str_id* (with :func:`anchored_popup`) next to the preceding item.
@@ -848,6 +862,18 @@ is cleaner, but begin and end functions are also available, see :ref:`begin-and-
    :return: :class:`imgui.ImVec2`
 
    The size of popup *str_id* when it was last drawn.
+
+.. py:function:: get_default_popup_anchor_gap() -> float | None
+                 set_default_popup_anchor_gap(gap_y) -> None
+
+   :param float | None gap_y: Vertical gap in pixels between an item and its popup (default None: flush)
+
+   The gap used by every :func:`open_popup_at_item` and menu which isn't given its own. None (the
+   default) is *flush*: when the style has both frame and popup borders, the popup moves up by the
+   wider of the two so they share one line; otherwise the gap is 0.
+
+   .. caution:: A global setting: a change made by one plugin alters the behavior of every other plugin's
+      windows. Refrain from using it; use per-widget settings where possible.
 
 
 Menus
@@ -959,10 +985,12 @@ Begin and End Functions
 ImGee's begin and end calls behind :func:`anchored_popup`, :func:`menu_bar` and :func:`menu`, for code
 written in the C++ style. Each begin call which returns True must be matched by its end call.
 
-.. py:function:: begin_anchored_popup(str_id, flags=0) -> bool
+.. py:function:: begin_anchored_popup(str_id, flags=0, opaque_popup=True, clamp_to_viewport=True) -> bool
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
    :param int flags: ImGui flags of the underlying control
+   :param bool opaque_popup: True: a fully opaque background, even with a translucent theme
+   :param bool clamp_to_viewport: True: kept on screen -- slid sideways, flipped above or below the item, or scrolled
    :return: bool
 
    Begin a popup opened with :func:`open_popup_at_item`. When True, draw it and call :func:`imgui.end_popup` (:func:`anchored_popup` does both).
@@ -1053,13 +1081,14 @@ File Dialogs
 Non-blocking: the dialog is drawn in your window, frame after frame, until the user picks a file or cancels.
 Note that *we* don't actually load a file or save it: these are just "file pickers".
 
-.. py:function:: open_file_dialog(title, is_open, starting_dir=".", extensions=None, confirm_label="Open") -> tuple[bool, str | None]
+.. py:function:: open_file_dialog(title, is_open, starting_dir=".", extensions=None, confirm_label="Open", restrict_to_starting_dir=False) -> tuple[bool, str | None]
 
    :param str title: Dialog title
    :param bool | int is_open: Show the dialog
    :param str starting_dir: Starting folder
    :param str | Sequence[str] | None extensions: File types, e.g. ``'.py'``, ``('.json', '.ini')`` or ``'.json;.ini'`` (None: all)
    :param str confirm_label: Confirm button label (empty: ``Open``)
+   :param bool restrict_to_starting_dir: True: the user cannot leave *starting_dir* and its subfolders
    :return: [is_open: bool, filepath: str | None]
 
    A file chooser in the current window. Call it every frame with your *is_open* flag, and keep the returned one:
@@ -1083,7 +1112,7 @@ Note that *we* don't actually load a file or save it: these are just "file picke
    .. image:: /images/imgee_open_file.gif
       :scale: 100%
 
-.. py:function:: save_file_dialog(title, is_open, starting_dir=".", default_filename="", extensions=None, confirm_label="Save") -> tuple[bool, str | None]
+.. py:function:: save_file_dialog(title, is_open, starting_dir=".", default_filename="", extensions=None, confirm_label="Save", restrict_to_starting_dir=False) -> tuple[bool, str | None]
 
    :param str title: Dialog title
    :param bool | int is_open: Show the dialog
@@ -1091,6 +1120,7 @@ Note that *we* don't actually load a file or save it: these are just "file picke
    :param str default_filename: File name offered
    :param str | Sequence[str] | None extensions: File types, e.g. ``'.py'``, ``('.json', '.ini')`` or ``'.json;.ini'`` (None: all)
    :param str confirm_label: Confirm button label (empty: ``Save``)
+   :param bool restrict_to_starting_dir: True: the user cannot leave *starting_dir* and its subfolders
    :return: [is_open: bool, filepath: str | None]
 
    As :func:`open_file_dialog`, choosing a file name to save to. The only differences are the *default_filename* and the different default *confirm_label*.
@@ -1223,6 +1253,22 @@ Types
 
    .. py:attribute:: popup_flags
       :type: int
+
+   .. py:attribute:: anchor_gap_y
+      :type: float | None
+
+      Vertical gap in pixels between a menu and its popup (default None: the global default,
+      :func:`get_default_popup_anchor_gap`).
+
+   .. py:attribute:: opaque_popup
+      :type: bool
+
+      True (the default): menus have a fully opaque background, even with a translucent theme.
+
+   .. py:attribute:: clamp_to_viewport
+      :type: bool
+
+      True (the default): menus are kept on screen -- slid sideways, flipped above or below, or scrolled.
 
 
 .. py:class:: MenuBarState()

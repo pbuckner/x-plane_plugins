@@ -182,6 +182,71 @@ Package Members
 
    Useful for checking that windows release their ImGee state when deleted.
 
+Internal
+--------
+
+XPPython3 itself uses these functions; plugins should not. ImGee asks them about *the window being drawn*, and
+XPPython3 answers for each of its windows -- every plugin's -- so that ImGee widgets behave well in VR and while a
+window is moved:
+
+.. rst-class:: compact
+
+* **VR laser wand**: X-Plane reports a laser wand's position only while it points at a window, and not at all
+  between clicks, so it cannot hover. In VR with the wand (not X-Plane's VR 3D mouse cursor), a tooltip opened by a
+  click stays open after the click, and choice controls (combos, pulldowns, cyclers) step at most every 0.4 seconds,
+  since a thumbstick repeats quickly.
+* **Window moves**: X-Plane moves a window with the mouse, so the mouse does not move over the widget beneath it. While
+  a window's position or size changes, tooltips close and none opens.
+
+.. caution:: XPPython3 sets these callbacks itself, for every window. A plugin which sets its own replaces
+   XPPython3's for all plugins' windows: leave them alone.
+
+.. py:function:: get_discrete_wheel_min_interval_callback() -> Callable[[], float] | None
+                 set_discrete_wheel_min_interval_callback(fn) -> None
+
+   :param Callable[[], float] | None fn: Called with no arguments; returns the interval in seconds (None: no callback)
+
+   The *automatic* interval: while :func:`set_discrete_wheel_min_interval` is negative (the default), choice
+   controls ask *fn* for the window being drawn -- for example 0.4 seconds for a VR laser wand, whose thumbstick
+   repeats quickly, and 0 otherwise. With no callback, automatic is 0 (off). An exception raised by *fn* is logged and
+   counts as 0.
+
+.. py:currentmodule:: imgee.timed_tooltip
+
+.. py:function:: get_host_hoverless_pointer_callback() -> Callable[[], bool] | None
+                 set_host_hoverless_pointer_callback(fn) -> None
+
+   :param Callable[[], bool] | None fn: Called with no arguments; returns True while the pointer cannot hover (None: no callback)
+
+   For pointers which only touch a window while clicking, such as a VR laser wand. When ImGui loses the
+   cursor after a click, a tooltip opened by clicking stays open if *fn* returns True, and closes normally if it
+   returns False (a desktop mouse). With no callback, it stays open. An exception raised by *fn* is logged and
+   counts as False.
+
+.. py:function:: is_host_hoverless_pointer() -> bool
+
+   :return: bool
+
+   True when a callback is set and returns True.
+
+.. py:function:: get_host_window_moving_callback() -> Callable[[], bool] | None
+                 set_host_window_moving_callback(fn) -> None
+
+   :param Callable[[], bool] | None fn: Called with no arguments; returns True while the window being drawn is moved or resized (None: no callback)
+
+   While *fn* returns True, any tooltip shown closes and none opens -- the mouse may not move relative to the
+   window while it is dragged, so the tooltips cannot tell by themselves. An exception raised by *fn* is logged and
+   counts as False.
+
+.. py:function:: is_host_window_moving() -> bool
+
+   :return: bool
+
+   True when a callback is set and returns True.
+
+.. py:currentmodule:: imgee
+
+
 .. toctree::
    :hidden:
 
@@ -191,6 +256,7 @@ Package Members
    /development/modules/imgee_icons
    /development/modules/imgee_tooltip
    /development/modules/imgee_markdown
+   /development/modules/imgee_markdown_examples
    /development/modules/imgee_typography
    /development/modules/imgee_viewer
    /development/modules/imgee_demo

@@ -33,7 +33,7 @@ Zoomable Viewport
 
      imgee.zoom_viewport_controls(self.zoom)                 # [-] 100% [+]
      if imgee.begin_zoomed_viewport("##body", self.zoom, (0, 200)):
-         imgee.markdown.text_wrapped(BRIEFING)
+         imgee.markdown.text(BRIEFING)
      imgee.end_zoomed_viewport(self.zoom)
 
 
@@ -151,15 +151,15 @@ The viewer shows:
 * in-document search, with a match count and next / previous
 * window opacity, and a theme picker
 
-Images in the document are registered memory images (see :doc:`imgee_markdown`).
+Images in the document may be registered images (see :doc:`imgee_markdown`), image files or web images.
 
-.. py:function:: document_viewer(str_id, markdown_text, state, config=None, size=None) -> bool
-                 document_viewer(str_id, markdown_text, config=None, size=None) -> bool
+.. py:function:: document_viewer(str_id, text, state, config=None, size=None) -> bool
+                 document_viewer(str_id, text, config=None, size=None) -> bool
 
    :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :param str markdown_text: Markdown text
+   :param str text: Markdown text
    :param DocumentViewerState state: State object, kept by you between frames
-   :param DocumentViewerConfig | None config: Tooltip configuration (None: the default)
+   :param DocumentViewerConfig | None config: Viewer configuration (None: the default)
    :param imgui.ImVec2 | None size: Size in pixels, :class:`imgui.ImVec2` or ``(w, h)`` (None: the widget decides; 0 on one axis: that axis only)
    :return: bool
 

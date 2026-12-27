@@ -16,6 +16,8 @@ size. Names are forgiving -- ``"undo"``, ``"ICON_FA_UNDO"``, ``":undo:"`` and ``
 
 Vector Icons are also available inline in Markdown and styled text: ``<icon gear />``.
 
+To show images of your own, see :doc:`imgee_images`.
+
 .. py:function:: icon(name, size=0.0, color=None) -> None
 
    :param str name: Icon name, in any accepted spelling (:func:`vector_icon_names`)

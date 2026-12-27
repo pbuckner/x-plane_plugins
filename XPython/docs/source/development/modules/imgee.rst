@@ -41,10 +41,12 @@ The following documentation pages follow ImGee's headers:
 
 * :doc:`imgee_icons`: Procedural vector icons, and buttons which use them.
 
+* :doc:`imgee_images`: Your own images, for use in Markdown, badges and pills, or by themselves.
+
 * :doc:`imgee_tooltip`: Stationary, timed tooltips with plain or Markdown text (``imgee.timed_tooltip``).
 
 * :doc:`imgee_markdown`: Render Markdown -- tables, callouts, images, custom tags -- in an ImGui window
-  (``imgee.markdown``), and images.
+  (``imgee.markdown``).
 
 * :doc:`imgee_typography`: Font roles (title, small, monospace, ...) and inline styled text.
 
@@ -254,6 +256,7 @@ window is moved:
    /development/modules/imgee_widgets
    /development/modules/imgee_badges
    /development/modules/imgee_icons
+   /development/modules/imgee_images
    /development/modules/imgee_tooltip
    /development/modules/imgee_markdown
    /development/modules/imgee_markdown_examples

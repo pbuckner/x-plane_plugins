@@ -151,7 +151,7 @@ The viewer shows:
 * in-document search, with a match count and next / previous
 * window opacity, and a theme picker
 
-Images in the document may be registered images (see :doc:`imgee_markdown`), image files or web images.
+Images in the document may be registered images (see :doc:`imgee_images`), image files or web images.
 
 .. py:function:: document_viewer(str_id, text, state, config=None, size=None) -> bool
                  document_viewer(str_id, text, config=None, size=None) -> bool

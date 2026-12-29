@@ -41,7 +41,7 @@ import json
 import os
 import sys
 import traceback
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, List, Optional, Union
 
 from XPPython3 import xp, xp_imgui
 from XPPython3.ui.popups import Popup
@@ -217,6 +217,17 @@ class CanvasManager:
         except Exception:  # pylint: disable=broad-except
             xp.log(f"{tag} FAILED to open\n{traceback.format_exc()}")
 
+    def openWith(self, code: str, name: str) -> None:
+        """The editor and display windows, opened or brought to the front, with this code. (Not from inside another
+        window's ImGui frame: opening runs the last sketch's enable().)"""
+        if self.editorWin is None:
+            self.open()
+        elif self.editorWin.windowID is not None:
+            xp.bringWindowToFront(self.editorWin.windowID)
+        self.openDisplay()
+        if self.canvas is not None:
+            self.canvas.load(code, name)
+
     def openDisplay(self) -> None:
         if self.canvas is None:
             return
@@ -289,7 +300,8 @@ class PythonInterface:
         self.consoleGeometry: Optional[tuple[int, int, int, int]] = None   # where it last was, docked
         self.deferLoop: XPLMFlightLoopID = None
         self.inDeferLoop = False
-        self.pending: List[str] = []               # Console actions run from a flight loop, outside the frame
+        # Console actions, and openInImguiCanvas()'s, run from a flight loop, outside the frame
+        self.pending: List[Union[str, Callable[[], None]]] = []
 
         # the canvases
         self.imguiCanvas = CanvasManager('imgui_canvas', ImguiCanvas, 0, displayType=None)
@@ -518,11 +530,28 @@ class PythonInterface:
                     xp.commandOnce(xp.findCommand('sim/operation/quit'))
                 elif action == 'close':
                     self.closeConsoleWindow()
+                elif callable(action):
+                    action()
         except Exception:  # pylint: disable=broad-except
             xp.log(f"{TAG} deferred action failed\n{traceback.format_exc()}")
         finally:
             self.inDeferLoop = False
         return 0
+
+
+    # ---- for other plugins ----------------------------------------------------------
+
+    def openInImguiCanvas(self, code: str, name: str = 'code') -> bool:
+        """Show code (enable() / draw(), as typed there) in ImGui Canvas, opening it if need be -- shortly after, so
+        it may be called from a window's draw callback. The sketch it replaces is kept (File > Previous sketches).
+        False if Canvas is not available. For another plugin:
+
+            xp.getPluginInstance('xppython3.devel').openInImguiCanvas(code, 'My example')"""
+        if self.deferLoop is None:
+            return False
+        self.pending.append(lambda: self.imguiCanvas.openWith(code, name))
+        xp.scheduleFlightLoop(self.deferLoop, -1)
+        return True
 
 
 class MissingPackages:

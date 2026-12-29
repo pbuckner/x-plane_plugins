@@ -27,7 +27,7 @@ and call ImGee from your window's draw callback, exactly as you call ``imgui``::
 ImGee keeps some state for each window (each ImGui context). It is released automatically when the window is
 deleted, so there is nothing for your plugin to clean up.
 
-.. tip:: To see every feature live, call :func:`show_imgee_demo_content` in a window, or paste
+.. tip:: To see examples live, with their code, run the :doc:`gallery <imgee_demo>`, or paste
          ImGee code into the :doc:`ImGui Canvas </development/devel_canvas>`, which imports ``imgee`` for you.
 
 The following documentation pages follow ImGee's headers:
@@ -52,7 +52,7 @@ The following documentation pages follow ImGee's headers:
 
 * :doc:`imgee_viewer`: A zoomable viewport, and a complete Markdown document viewer.
 
-* :doc:`imgee_demo`: ImGee's interactive showcase.
+* :doc:`imgee_demo`: A gallery of live examples, with their Python code.
 
 .. _imgee-conventions:
 

@@ -1,58 +1,18 @@
-ImGee Demo
-==========
+ImGee Gallery
+=============
 
 .. py:currentmodule:: imgee
 
-To use::
+The sample plugin ``PI_ImgeeGallery.py`` shows most of ImGee as small, working examples: each one live, beside the
+Python code which draws it.
 
-  import imgee
+* Choose an example on the left, or search for a word (``slider``) or a function (``reset_button``).
+* :guilabel:`Open in Canvas` opens the code in the :doc:`ImGui Canvas </development/devel_canvas>`, where you can change
+  it and see the result at once. The sketch you had there is kept: see :guilabel:`File` -> :guilabel:`Previous sketches`.
+* :guilabel:`Copy` copies it. In your own window's class, ``enable()`` is what you do once, and ``draw()`` is the
+  window's draw callback. The example *A plugin* shows a whole plugin.
 
-ImGee's interactive showcase: every ImGee feature, in tabs, as ``imgui.show_demo_window()`` is for ImGui. Draw it
-in an xp_imgui window to explore ImGee.
+To use it, copy the file from ``PythonPlugins/samples`` to ``PythonPlugins`` (see :doc:`/development/samples`), restart
+X-Plane, and select :guilabel:`Plugins` -> :guilabel:`XPPython3: ImGee Gallery`. Or run it without X-Plane::
 
-.. py:function:: show_imgee_demo_content(str_id="##ImGeeDemo", host_supports_transparency=True) -> None
-
-   :param str str_id: Unique id: a ``str``, or an ``int`` ImGuiID where allowed
-   :param bool host_supports_transparency: False: an opaque backdrop (e.g. a popped-out window)
-
-   ImGee's showcase -- every feature, in tabs -- drawn in the current window (as ``imgui.show_demo_window`` shows
-   ImGui's)::
-
-     def draw(windowID, refCon):
-         imgee.show_imgee_demo_content()
-
-.. py:function:: show_imgee_demo_window(p_open=None) -> bool | None
-
-   :param bool | int | None p_open: None: no close box; bool: a close box (keep the returned value)
-   :return: bool | None
-
-   The showcase in its own ImGui window inside the current one.
-
-.. py:function:: set_imgee_demo_tab(index) -> None
-
-   :param int index: Tab, 0 to 7
-
-   Select a tab of the next showcase drawn (once: the user can still click tabs).
-
-.. py:function:: set_imgee_demo_theme(theme_index) -> None
-
-   :param int theme_index: 0 Charcoal, 1 Rusty, 2 ImGui Dark, 3 ImGui Classic, 4 Paper Light
-
-   Apply a theme with the next showcase drawn (once). It sets the window's ImGui style.
-
-.. py:function:: set_imgee_demo_zoom(zoom) -> None
-
-   :param float zoom: Content zoom, 0.75 to 2.0
-
-   Set the showcase's content zoom, from its next frame.
-
-.. py:function:: toggle_reset_imgee_demo_zoom() -> None
-
-   Toggle the showcase's zoom between 100% and the last zoom.
-
-.. py:function:: get_imgee_demo_zoom() -> float
-
-   :return: float
-
-   The showcase's content zoom.
-
+  $ Resources/plugins/XPPython3/tools/standalone.py PI_ImgeeGallery.py:Gallery

@@ -14,10 +14,11 @@ Images are registered by name, from the bytes of an image file (PNG, JPEG, BMP, 
 .. rst-class:: compact
                
 * Markdown as ``![alt](name)`` and ``<img src="name">``,
-* :doc:`badges and pills <imgee_badges>` as the the *icon* parameter, and 
+* :doc:`badges and pills <imgee_badges>` as the *icon* parameter, and 
 * :func:`image` directly.
 
-(XPPython3 reads no image files or web addresses embedded in text, so for Markdown: register the images you use.)
+.. note:: Markdown and styled text read no image files or web addresses: register the images you use. Only
+          :func:`document_viewer` has the ability to load image files from disk and from the web.
 
 Registration can and should occur outside of the draw callback::
 

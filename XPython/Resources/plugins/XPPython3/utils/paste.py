@@ -6,6 +6,7 @@ As I didn't need all that, I simplified to bare minimum.
 
 BSD License
 """
+import os
 import platform
 import subprocess
 import time
@@ -16,14 +17,19 @@ from ctypes import c_wchar_p, c_size_t, c_wchar, sizeof
 from ctypes.wintypes import (HWND, BOOL, HANDLE, UINT, HGLOBAL, LPVOID)
 
 
+# pbcopy and pbpaste use the locale's encoding: without one (as in X-Plane), Mac Roman.
+def _utf8_env() -> dict[str, str]:
+    return {**os.environ, 'LC_ALL': 'en_US.UTF-8'}
+
+
 def darwin_paste() -> list[str]:
-    p = subprocess.run(['pbpaste', 'r'], check=False, capture_output=True)
+    p = subprocess.run(['pbpaste', 'r'], check=False, capture_output=True, env=_utf8_env())
     return p.stdout.decode('utf-8').split('\n')
 
 
 def darwin_copy(text) -> None:
     p = subprocess.Popen(['pbcopy', 'w'],
-                         stdin=subprocess.PIPE, close_fds=True)
+                         stdin=subprocess.PIPE, close_fds=True, env=_utf8_env())
     p.communicate(input=text.encode('UTF-8'))
 
 
@@ -133,7 +139,7 @@ def win_paste() -> list[str]:
 
 def lin_paste() -> list[str]:
     try:
-        p = subprocess.run(['xclip', '-o'], capture_output=True, check=False)
+        p = subprocess.run(['xclip', '-selection', 'clipboard', '-o'], capture_output=True, check=False)
     except Exception as e:  # pylint: disable=broad-except
         print(f"Failed to run xclip successfully {e}")
         return ["", ]

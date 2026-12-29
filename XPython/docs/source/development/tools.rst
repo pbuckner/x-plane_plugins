@@ -52,9 +52,9 @@ The **Canvas Editors** create *live* windows, whose draw() callbacks can be dire
           
 Canvas Editors can also be run, for the most part, outside of X-Plane using the ``standalone.py`` tool, for example::
 
-  $ Resources/XPPython3/tools/standalone.py imgui-canvas
-  $ Resources/XPPython3/tools/standalone.py panel-canvas
-  $ Resources/XPPython3/tools/standalone.py opengl-canvas
+  $ Resources/plugins/XPPython3/tools/standalone.py imgui-canvas
+  $ Resources/plugins/XPPython3/tools/standalone.py panel-canvas
+  $ Resources/plugins/XPPython3/tools/standalone.py opengl-canvas
 
 See :doc:`standalone`
 

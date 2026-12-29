@@ -5,9 +5,9 @@ XPPython3 includes a tool which allows you to experiment with ImGui, OpenGL and 
 without needing to start up X-Plane. This is ``standalone.py``, found under ``XPPython3/tools``.
 It should be invoked directly, with the appropriate canvas::
 
-  $ Resources/XPPython3/tools/standalone.py imgui-canvas
-  $ Resources/XPPython3/tools/standalone.py panel-canvas
-  $ Resources/XPPython3/tools/standalone.py opengl-canvas
+  $ Resources/plugins/XPPython3/tools/standalone.py imgui-canvas
+  $ Resources/plugins/XPPython3/tools/standalone.py panel-canvas
+  $ Resources/plugins/XPPython3/tools/standalone.py opengl-canvas
 
 This opens the :doc:`Canvas Editor <devel_canvas>` without needing to start X-Plane.   
 

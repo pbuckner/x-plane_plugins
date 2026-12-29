@@ -54,7 +54,7 @@ class PythonInterface:
     def commandHandler(self: Self, _cmdRef: XPLMCommandRef, phase: int, _refCon: Any):
         if phase == xp.CommandBegin:
             # For fun, we'll create a NEW window each time the command is invoked.
-            version = "Old ImGui" if imgui == "imgui" else "New XPPython3 ImGui"
+            version = "Old ImGui" if imgui.__name__ == "imgui" else "New XPPython3 ImGui"
             self.createWindow(f'{os.path.basename(__file__)} Window #{self.windowNumber} using {version}')
             self.windowNumber += 1
         return 1
@@ -113,7 +113,7 @@ class PythonInterface:
             refCon['numButtonPressed'] += 1
 
         # TEXT INPUT
-        _changed, refCon['text'] = imgui.input_text("Text Input", refCon['text'], 50)
+        _changed, refCon['text'] = imgui.input_text("Text Input", refCon['text'])
 
         # CHECKBOX
         _changed, refCon['checkbox1'] = imgui.checkbox("Check 1",

@@ -20,9 +20,9 @@ Like the :doc:`devel_console`, code is highlighted; code completion and paramete
 .. note:: Canvas Editors can also be run, for the most part, outside of X-Plane
           using the ``standalone.py`` tool, for example::
 
-            $ Resources/XPPython3/tools/standalone.py imgui-canvas
-            $ Resources/XPPython3/tools/standalone.py panel-canvas
-            $ Resources/XPPython3/tools/standalone.py opengl-canvas
+            $ Resources/plugins/XPPython3/tools/standalone.py imgui-canvas
+            $ Resources/plugins/XPPython3/tools/standalone.py panel-canvas
+            $ Resources/plugins/XPPython3/tools/standalone.py opengl-canvas
 
           See :doc:`standalone` for details.
 
@@ -52,6 +52,9 @@ under ``<X-Plane>/Output/preferences/XPPython3_Canvas/``.
 .. image:: /images/canvas_file.png
            :align: center
            :width: 200px        
+
+When you load an example or a file, the sketch it replaces is kept, if you had changed it. The last five are under
+:guilabel:`File` -> :guilabel:`Previous sketches`.
 
 As usual ``xp.log()`` sends output to the XPPython3Log.txt file, but ``print()`` and ``log()`` will send
 output to the Canvas' Output panel, visible using the :guilabel:`Output` button

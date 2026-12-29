@@ -23,6 +23,10 @@ Latest copy of the debugger is always available from the ``samples/`` directory.
    |                            | test SDK APIs and see what happens.                    |
    +----------------------------+--------------------------------------------------------+
 
+.. note:: We recommend the :doc:`Console </development/devel_console>` instead. It is included with XPPython3, so there
+          is nothing to copy: select **XPPython3** -> **Devel** -> **Console**. It does what PI_MiniPython.py does, and adds
+          syntax highlighting, completion, parameter hints and a multi-line editor.
+
 Demos
 =====
 
@@ -122,32 +126,6 @@ Demos
    |PI_HotKey1.py               | Ported from python2 example. Maps a hotkey to a        |
    |                            | command. Uses :func:`xp.registerHotKey` and            |
    |                            | :func:`xp.speakString`.                                |
-   +----------------------------+--------------------------------------------------------+
-   |PI_imgui.py                 | Simple popup window with imgui-based widgets. See      |
-   |                            | :doc:`/development/imgui`.                             |
-   +----------------------------+--------------------------------------------------------+
-   |PI_ImguiAvionics.py         | ImGui drawn onto an avionics device screen rather than |
-   |                            | into a window, using xp_imgui.AvionicsDevice. The same |
-   |                            | widgets as PI_ImguiBoth.py, sharing the same ImGui host|
-   |                            | -- only where the frame is displayed differs. Panel    |
-   |                            | graphics only: the OpenGL renderer needs a window.     |
-   |                            | Requires XPLM440 / X-Plane 12.4.4. See                 |
-   |                            | :doc:`/development/imgui_avionics`.                    |
-   +----------------------------+--------------------------------------------------------+
-   |PI_imguiBarometer.py        | Shows interaction between an ImGui widget and a        |
-   |                            | dataref. A slider monitors current value of            |
-   |                            | 'barometer_setting' dataref, updating the slider if the|
-   |                            | value is changed in the cockpit. Also, if the value of |
-   |                            | the slider is manually changed, it will update the     |
-   |                            | value in the aircraft. Uses imgui, command handlers and|
-   |                            | dataref APIs.                                          |
-   +----------------------------+--------------------------------------------------------+
-   |PI_ImguiBoth.py             | Opens the same ImGui drawing twice side by side, one   |
-   |                            | window per contentType (OpenGL and PanelGraphics), so  |
-   |                            | the two render paths can be compared directly. Note    |
-   |                            | translucent colors are expected to differ: panel       |
-   |                            | graphics blends in linear space, so low-alpha fills    |
-   |                            | read brighter. See :doc:`/development/imgui_plugin`.   |
    +----------------------------+--------------------------------------------------------+
    | PI_InputOutput1.py         | Ported from python2 example. Demonstrates input /      |
    |                            | output of data from X-Plane, (changing engine throttle |
@@ -281,6 +259,54 @@ Demos
    |                            | point showing where datarefs, commands, timers and the |
    |                            | xlua callbacks go. See                                 |
    |                            | :doc:`/development/xlua_typical`.                      |
+   +----------------------------+--------------------------------------------------------+
+
+ImGui Demos
+===========
+
+Plugins which draw with ImGui. See :doc:`/development/imgui`.
+
+   +----------------------------+--------------------------------------------------------+
+   |PI_ImgeeGallery.py          | Most of ImGee as small, working examples: each one     |
+   |                            | live, beside the Python code which draws it. Choose    |
+   |                            | from the list or search, copy the code, or open it in  |
+   |                            | the ImGui Canvas to change it.                         |
+   |                            |                                                        |
+   |                            | Also runs without X-Plane, with standalone.py. See     |
+   |                            | :doc:`/development/modules/imgee_demo`.                |
+   +----------------------------+--------------------------------------------------------+
+   |PI_ImgeeMarkdown.py         | All the Markdown which imgee.markdown supports, in     |
+   |                            | tables: what you write, and how it is drawn. With a    |
+   |                            | choice of theme, and a zoom slider.                    |
+   |                            |                                                        |
+   |                            | Also runs without X-Plane, with standalone.py. See     |
+   |                            | :doc:`/development/modules/imgee_markdown_examples`.   |
+   +----------------------------+--------------------------------------------------------+
+   |PI_imgui.py                 | Simple popup window with imgui-based widgets. See      |
+   |                            | :doc:`/development/imgui`.                             |
+   +----------------------------+--------------------------------------------------------+
+   |PI_ImguiAvionics.py         | ImGui drawn onto an avionics device screen rather than |
+   |                            | into a window, using xp_imgui.AvionicsDevice. The same |
+   |                            | widgets as PI_ImguiBoth.py, sharing the same ImGui host|
+   |                            | -- only where the frame is displayed differs. Panel    |
+   |                            | graphics only: the OpenGL renderer needs a window.     |
+   |                            | Requires XPLM440 / X-Plane 12.4.4. See                 |
+   |                            | :doc:`/development/imgui_avionics`.                    |
+   +----------------------------+--------------------------------------------------------+
+   |PI_imguiBarometer.py        | Shows interaction between an ImGui widget and a        |
+   |                            | dataref. A slider monitors current value of            |
+   |                            | 'barometer_setting' dataref, updating the slider if the|
+   |                            | value is changed in the cockpit. Also, if the value of |
+   |                            | the slider is manually changed, it will update the     |
+   |                            | value in the aircraft. Uses imgui, command handlers and|
+   |                            | dataref APIs.                                          |
+   +----------------------------+--------------------------------------------------------+
+   |PI_ImguiBoth.py             | Opens the same ImGui drawing twice side by side, one   |
+   |                            | window per contentType (OpenGL and PanelGraphics), so  |
+   |                            | the two render paths can be compared directly. Note    |
+   |                            | translucent colors are expected to differ: panel       |
+   |                            | graphics blends in linear space, so low-alpha fills    |
+   |                            | read brighter. See :doc:`/development/imgui_plugin`.   |
    +----------------------------+--------------------------------------------------------+
 
 Panel Graphics Demos

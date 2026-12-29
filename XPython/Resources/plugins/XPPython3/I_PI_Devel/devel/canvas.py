@@ -70,6 +70,7 @@ prefs.json there. "There" is each canvas's own folder in Output/preferences (Can
 """
 import builtins
 import collections
+import hashlib
 import inspect
 import json
 import linecache
@@ -111,6 +112,7 @@ DISPLAY_W, DISPLAY_H = 480, 420
 AUTO_APPLY_DELAY = 0.6          # seconds after the last keystroke
 EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "examples")   # examples/<canvas>/*.py
 OUTPUT_LINES = 500
+PREVIOUS_SKETCHES = 5           # File > Previous sketches
 
 RED = V4(1.0, 0.42, 0.38, 1.0)
 GREEN = V4(0.45, 0.85, 0.45, 1.0)
@@ -924,6 +926,8 @@ class Canvas:
         self.open_dialog = False
         self.save_dialog = False
         self.current_file = ""
+        self.pending_load: Optional[tuple[str, str]] = None   # load(): (text, why), for the next frame
+        self.loaded: Optional[str] = None        # digest() of the text last loaded or saved: changed since? (remembered)
 
         self.load_prefs()
         self.examples = self.load_examples()
@@ -975,6 +979,7 @@ class Canvas:
             self.show_output = bool(prefs.get("output", True))
             self.editor.hints = bool(prefs.get("hints", True))
             self.font_scale = min(max(float(prefs.get("fontScale", 1.0)), FONT_SCALES[0]), FONT_SCALES[1])
+            self.loaded = prefs.get("loaded")
         except (OSError, ValueError, AttributeError):
             return
         if self.theme is not None and name in THEME_NAMES:
@@ -982,7 +987,7 @@ class Canvas:
 
     def save_prefs(self) -> None:
         prefs: dict[str, Any] = {"keys": self.show_keys, "output": self.show_output, "hints": self.editor.hints,
-                                 "fontScale": self.font_scale}
+                                 "fontScale": self.font_scale, "loaded": self.loaded}
         if self.theme is not None and 0 <= self.theme.index < len(THEME_NAMES):
             prefs["theme"] = THEME_NAMES[self.theme.index]
         self.write_file(self.prefs_path(), json.dumps(prefs))
@@ -1007,9 +1012,70 @@ class Canvas:
     def autosave(self) -> None:
         self.write_file(self.autosave_path(), self.source)
 
+    # The text replaced by an example or a file is kept, unless it is one itself, unchanged: the last few, as
+    # previous_1.py (the newest) ... in the sketch folder, for File > Previous sketches.
+
+    @staticmethod
+    def digest(text: str) -> str:
+        return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+    def previous_paths(self) -> list[str]:
+        return [os.path.join(self.sketch_dir(), f"previous_{n}.py") for n in range(1, PREVIOUS_SKETCHES + 1)]
+
+    def previous_sketches(self) -> list[tuple[str, str]]:
+        """[(a label: when it was replaced, and its TITLE, first comment or first statement, the text)], the newest
+        first."""
+        found = []
+        for path in self.previous_paths():
+            try:
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                when = time.strftime("%b %d %H:%M", time.localtime(os.path.getmtime(path)))
+            except (OSError, UnicodeDecodeError):
+                continue
+            title = re.search(r"^TITLE\s*=\s*[\"'](.+?)[\"']", text, re.M)
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            first = next((ln.lstrip("# ") for ln in lines if ln.startswith("#")), "") \
+                or next((ln for ln in lines if not re.match(r"(def|import|from|pass)\b", ln)), "")
+            found.append((f"{when}   {title.group(1) if title else first[:50]}", text))
+        return found
+
+    def keep_sketch(self) -> None:
+        """Before the editor's text is replaced: keep it as previous_1.py, the others moving up by one."""
+        text = self.source
+        if not text.strip() or self.digest(text) == self.loaded or text in self.examples.values():
+            return
+        paths = self.previous_paths()
+        free = len(paths) - 1                                # the place to fill: the oldest's, or ...
+        for i, path in enumerate(paths):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    if f.read() == text:                     # ... this same text's
+                        free = i
+                        break
+            except (OSError, UnicodeDecodeError):            # ... or an empty one
+                free = i
+                break
+        try:
+            for i in range(free, 0, -1):
+                os.replace(paths[i - 1], paths[i])           # (keeps the time it was replaced)
+        except OSError as e:
+            self.print_(f"could not move the previous sketches: {e}")
+        if self.write_file(paths[0], text):
+            self.print_("your sketch is in File > Previous sketches")
+
+    def load(self, text: str, name: str) -> None:
+        """Replace the editor's text at the next frame -- for the code's owner, from outside this window's frame
+        (I_PI_Devel.openInImguiCanvas())."""
+        self.pending_load = (text, f"example: {name}")
+
     def replace_source(self, text: str, why: str) -> None:
         """New editor text from outside the widget (example, file): the widget gets a new id, since an active
         InputText keeps its own copy of the text."""
+        self.keep_sketch()
+        self.loaded = self.digest(text)
+        self.save_prefs()
+        self.current_file = ""
         self.source = text
         self.buffer_gen += 1
         self.print_(why)
@@ -1028,10 +1094,13 @@ class Canvas:
 
     def assist_namespace(self) -> dict:
         """What hints and completion know: the code's own names (imgui, xp, STATE, ...), the running code's
-        globals, and the names the editor's text defines (not yet applied: names only)."""
+        globals, self, which is STATE (but not in the code's own classes), and the names the editor's text
+        defines (not yet applied: names only)."""
         ns = self.namespace()
         if self.ns:
             ns.update((k, v) for k, v in self.ns.items() if not k.startswith("__"))
+        if not code_assist.in_class(self.editor.text, self.editor.cursor):
+            ns.setdefault("self", self.state)
         for name in code_assist.names_in_source(self.source):
             ns.setdefault(name, code_assist.Unknown())
         return ns
@@ -1312,6 +1381,9 @@ class Canvas:
         self.save_prefs()
 
     def draw_contents(self) -> None:
+        if self.pending_load is not None:
+            (text, why), self.pending_load = self.pending_load, None
+            self.replace_source(text, why)
         if self.zoom_note_at is not None and time.perf_counter() - self.zoom_note_at < 1.5:
             imgui.set_tooltip(f"Font size {round(self.font_scale * 100)}%")
 
@@ -1484,6 +1556,13 @@ class Canvas:
                     if imgui.menu_item_simple(name):
                         self.replace_source(src, f"example: {name}")
                 imgui.end_menu()
+            previous_open = imgui.begin_menu("Previous sketches", os.path.exists(self.previous_paths()[0]))
+            timed_tooltip.text_md("Your last sketches which an example or a file replaced")
+            if previous_open:
+                for i, (label, src) in enumerate(self.previous_sketches()):
+                    if imgui.menu_item_simple(f"{label}##previous{i}"):
+                        self.replace_source(src, "previous sketch")
+                imgui.end_menu()
             imgui.end_popup()
 
     def settings_button(self) -> None:
@@ -1617,8 +1696,8 @@ class Canvas:
                 try:
                     with open(path, encoding="utf-8") as f:
                         text = f.read()
-                    self.current_file = path
                     self.replace_source(text, f"opened {path}")
+                    self.current_file = path
                 except OSError as e:
                     self.print_(f"could not read {path}: {e}")
         if self.save_dialog:
@@ -1626,6 +1705,8 @@ class Canvas:
             self.save_dialog, path = imgee.save_file_dialog("Save Canvas file", True, start, name, ".py")
             if path and self.write_file(path, self.source):
                 self.current_file = path
+                self.loaded = self.digest(self.source)
+                self.save_prefs()
                 self.print_(f"saved {path}")
 
     # ---- the end --------------------------------------------------------------------

@@ -2,9 +2,6 @@
 """standalone -- run xp_imgui windows (XPPython3's ImGui + ImGee, or any plugin's draw class) in a
 desktop window, without X-Plane.
 
-    tools/standalone.py dashboard            PI_ImguiImGeeDashboard's Dashboard
-    tools/standalone.py luigee               PI_ImguiLuiGeeXPPython3's Demo (its User Guide opens a 2nd window)
-    tools/standalone.py imgee                PI_ImguiImGee's demo
     tools/standalone.py imgui-canvas         I_PI_Devel's ImGui Canvas (live drawing) editor and display windows
     tools/standalone.py panel-canvas         I_PI_Devel's Panel Canvas: the same, drawing with panel graphics
                                              (the common calls emulated with OpenGL: see _standalone/fake_xp.py)
@@ -12,7 +9,7 @@ desktop window, without X-Plane.
     tools/standalone.py console              I_PI_Devel's Console (Python interpreter) window
     tools/standalone.py imgui-demo           Dear ImGui's own demo window
     tools/standalone.py PI_Foo.py:ClassName  any class with a draw(windowID, refCon) method; it is
-                                             constructed with theme= (and open_guide=) when it takes them.
+                                             constructed with theme= when it takes it.
                                              A file inside a plugin folder (PI_Foo/PI_Foo.py,
                                              PI_Foo/sub/mod.py) is imported as part of that package,
                                              so its relative imports work
@@ -24,7 +21,7 @@ Options:
     --theme NAME         initial theme, by THEME_NAMES prefix (Charcoal, Rusty, "Paper Light", ...)
     --x1                 render at 1x, as X-Plane does, rather than at the display's backing scale (Retina 2x)
     --exec CODE          Python run once before the first frame, with `app` (the draw object), `host`, `imgui`
-                         and `run` in scope, e.g. --exec "app.first_run_about = False; app.goto_tab = 'Knobs & Dials'"
+                         and `run` in scope, e.g. --exec "app.search = 'knob'"
     --frames N           stop after N frames
     --screenshot FILE    with --frames: save the last frame as a PNG (at the framebuffer's resolution), then exit
     --hidden             do not show the window (for --screenshot runs)

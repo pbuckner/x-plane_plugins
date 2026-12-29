@@ -3,7 +3,6 @@
 desktop window, without X-Plane.
 
     tools/standalone.py dashboard            PI_ImguiImGeeDashboard's Dashboard
-    tools/standalone.py showcase             ImGee's showcase (ShowImGeeDemoContent)
     tools/standalone.py luigee               PI_ImguiLuiGeeXPPython3's Demo (its User Guide opens a 2nd window)
     tools/standalone.py imgee                PI_ImguiImGee's demo
     tools/standalone.py imgui-canvas         I_PI_Devel's ImGui Canvas (live drawing) editor and display windows

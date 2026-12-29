@@ -381,6 +381,24 @@ def token_before(text: str) -> str:
     return '' if token[:1].isdigit() else token
 
 
+def in_class(text: str, cursor: int) -> bool:
+    """Whether the cursor is inside a class statement's body, by indentation (so it works on code that does
+    not parse, mid-edit)."""
+    start = text.rfind('\n', 0, cursor) + 1
+    line = text[start:cursor]
+    indent = len(line) - len(line.lstrip())
+    for above in reversed(text[:start].splitlines()):
+        if indent == 0:
+            break
+        code = above.lstrip()
+        if not code or code.startswith('#') or len(above) - len(code) >= indent:
+            continue
+        indent = len(above) - len(code)
+        if re.match(r'class\b', code):
+            return True
+    return False
+
+
 class Unknown:
     """A placeholder namespace value for names known only from source text (not yet run): it completes
     as a name, but has no attributes and is not callable."""

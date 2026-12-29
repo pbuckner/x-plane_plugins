@@ -53,6 +53,7 @@ class FakeXP(types.ModuleType):
         super().__init__("XPPython3.xp")
         self._consts: dict[str, _Stub] = {}
         self.run: Optional["Runner"] = None
+        self.plugins: dict[str, Any] = {}                      # {signature: instance}: getPluginInstance()
         self._xform: list[tuple[float, float, float, float]] = [(0.0, 0.0, 1.0, 1.0)]   # (tx, ty, sx, sy)
         # Panel graphics (a StandalonePanelWindow's drawing): the full 2D transform -- rotation too --
         # x' = a*x + c*y + e, y' = b*x + d*y + f -- applied to vertices here; the scissor stack (GL pixels).
@@ -94,6 +95,11 @@ class FakeXP(types.ModuleType):
         return self._consts[name]
 
     # ---- utilities ----
+    def getPluginInstance(self, signature: Optional[str] = None) -> Any:
+        if signature in self.plugins:
+            return self.plugins[signature]
+        raise ValueError(f"Signature not found. Try: {list(self.plugins)}")
+
     @staticmethod
     def log(s: str = "") -> None:
         print(s, flush=True)

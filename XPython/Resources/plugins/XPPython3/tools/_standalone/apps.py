@@ -95,10 +95,6 @@ def start_app(run: Runner, spec: str, theme: Any, size: Optional[tuple[int, int]
         mod = load_plugin_module("PI_ImguiImGeeDashboard.py")
         obj = construct(mod.Dashboard, theme=theme)
         return obj, open_for(obj, "ImGee Visual Gallery Dashboard", (mod.WIDTH, mod.HEIGHT), mod.BASE_SIZE)
-    if spec == "showcase":
-        mod = load_plugin_module("PI_ImguiImGeeDashboard.py")
-        obj = construct(mod.ShowcaseWindow, theme=theme)
-        return obj, open_for(obj, "ImGee Showcase -- ShowImGeeDemoContent()", (980, 760), mod.BASE_SIZE)
     if spec == "luigee":
         mod = load_plugin_module("PI_ImguiLuiGeeXPPython3.py")
         guide: dict[str, Any] = {}
@@ -165,8 +161,38 @@ def start_app(run: Runner, spec: str, theme: Any, size: Optional[tuple[int, int]
         mod = load_plugin_module(path)
         obj = construct(getattr(mod, cls_name), theme=theme)
         return obj, open_for(obj, f"{os.path.basename(path)}:{cls_name}", (1000, 760))
-    raise SystemExit(f"unknown app {spec!r}: dashboard, showcase, luigee, imgee, imgui-canvas, panel-canvas, opengl-canvas, console, imgui-demo, or "
+    raise SystemExit(f"unknown app {spec!r}: dashboard, luigee, imgee, imgui-canvas, panel-canvas, opengl-canvas, console, imgui-demo, or "
                      "FILE.py:Class")
+
+
+class Devel:
+    """What another plugin can ask of I_PI_Devel: xp.getPluginInstance('xppython3.devel').openInImguiCanvas()."""
+
+    def __init__(self, run: Runner) -> None:
+        self.run = run
+        self.canvas: Any = None
+        self.editor: Optional[StandaloneWindow] = None
+
+    def openInImguiCanvas(self, code: str, name: str = "code") -> bool:
+        self.run.later.append(lambda: self._open(code, name))
+        return True
+
+    def _open(self, code: str, name: str) -> None:
+        if self.canvas is None or self.editor is None:
+            self.canvas, self.editor = start_app(self.run, "imgui-canvas", make_theme(None), None)
+            self.editor.setOnClose(lambda _win: self.close())
+        else:
+            self.canvas.open_display()
+            raise_window(self.editor.handle)
+        self.canvas.load(code, name)
+
+    def close(self) -> None:
+        """The editor is closed (or the program ends): its display window too, as in X-Plane."""
+        if self.canvas is not None:
+            live, self.canvas, self.editor = self.canvas, None, None
+            if live.display_win in self.run.windows:
+                self.run.close_window(live.display_win)
+            live.cleanup()
 
 
 def main(doc: str) -> None:
@@ -192,6 +218,9 @@ def main(doc: str) -> None:
         raise SystemExit("glfwInit failed")
     run = Runner(args)
     XP.run = run
+    devel = Devel(run)
+    if args.app != "imgui-canvas":                       # (that one is Canvas itself)
+        XP.plugins["xppython3.devel"] = devel
     try:
         theme = make_theme(args.theme)
         app, win = start_app(run, args.app, theme, size)      # type: ignore[arg-type]
@@ -206,6 +235,7 @@ def main(doc: str) -> None:
         else:
             before_first = None
         run.loop(args.frames, args.screenshot, before_first)
+        devel.close()
         cleanup = getattr(app, "cleanup", None)
         if callable(cleanup):
             cleanup()  # pylint: disable=not-callable

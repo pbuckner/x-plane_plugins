@@ -331,6 +331,7 @@ class Runner:
         self.current: Optional[StandaloneWindow] = None
         self._cursors: dict[int, int] = {}
         self._reported_stops: set = set()
+        self.later: list[Callable[[], None]] = []        # run between two passes, outside every window's frame
         self.cycle = 0                                   # passes of loop(), the first is 1: xp.getCycleNumber()
         # A GL context from the start, as X-Plane always has one: code runs before any window is open (a canvas
         # applies its sketch -- enable() creating textures -- as it is made) and after the last closes
@@ -404,6 +405,8 @@ class Runner:
             # so the first click goes to the window's content (and keys reach it) without a click on the title.
             glfw.glfwFocusWindow(self.windows[0].handle)
         while self.windows:
+            while self.later:
+                self.later.pop(0)()
             self.cycle += 1                              # one per pass: every window's frame sees the same number
             glfw.glfwPollEvents()
             for win in list(self.windows):

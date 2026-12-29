@@ -91,22 +91,6 @@ def start_app(run: Runner, spec: str, theme: Any, size: Optional[tuple[int, int]
                 imgui.show_demo_window()
         obj = ImguiDemo()
         return obj, open_for(obj, "Dear ImGui demo (XPPython3 ImGui)", (1280, 860))
-    if spec == "dashboard":
-        mod = load_plugin_module("PI_ImguiImGeeDashboard.py")
-        obj = construct(mod.Dashboard, theme=theme)
-        return obj, open_for(obj, "ImGee Visual Gallery Dashboard", (mod.WIDTH, mod.HEIGHT), mod.BASE_SIZE)
-    if spec == "luigee":
-        mod = load_plugin_module("PI_ImguiLuiGeeXPPython3.py")
-        guide: dict[str, Any] = {}
-
-        def open_guide() -> None:
-            if guide.get("win") in run.windows:
-                glfw.glfwFocusWindow(guide["win"].handle)
-                return
-            g = mod.GuideWindow()
-            guide["win"] = run.open_window(g.draw, "LuiGee UX Guide", (980, 760), theme)
-        obj = construct(mod.Demo, theme=theme, open_guide=open_guide)
-        return obj, open_for(obj, "LuiGee Modern UI Demo (XPPython3 ImGui)", (mod.BASELINE_W, mod.BASELINE_H))
     if spec == "console":
         mod = load_plugin_module("I_PI_Devel/devel/console.py")
         con = mod.Console()                       # no request=: ^R / ^Q / Pop-out need X-Plane
@@ -150,18 +134,12 @@ def start_app(run: Runner, spec: str, theme: Any, size: Optional[tuple[int, int]
         editor.append(win)
         open_display()
         return live, win
-    if spec == "imgee":
-        mod = load_plugin_module("PI_ImguiImGee.py")
-        cls = next(c for n, c in vars(mod).items() if inspect.isclass(c) and hasattr(c, "draw")
-                   and c.__module__ == mod.__name__ and n != "PythonInterface")
-        obj = construct(cls, theme=theme)
-        return obj, open_for(obj, "ImGee Demo (XPPython3 ImGui)", (1100, 800))
     if ":" in spec:
         path, cls_name = spec.rsplit(":", 1)
         mod = load_plugin_module(path)
         obj = construct(getattr(mod, cls_name), theme=theme)
         return obj, open_for(obj, f"{os.path.basename(path)}:{cls_name}", (1000, 760))
-    raise SystemExit(f"unknown app {spec!r}: dashboard, luigee, imgee, imgui-canvas, panel-canvas, opengl-canvas, console, imgui-demo, or "
+    raise SystemExit(f"unknown app {spec!r}: imgui-canvas, panel-canvas, opengl-canvas, console, imgui-demo, or "
                      "FILE.py:Class")
 
 

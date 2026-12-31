@@ -40,7 +40,7 @@ any problem enabling them yet running X-Plane without a network connection.
 * **Collect Python Plugin Statistics**: When set,
   XPPython3 will send anonymous information to our server with the name and description of each python
   plugin in use. Individual plugin developers can disable collection *for their plugin*, by setting
-  the value ``self.xp2_disable_usage_stats = False`` on their ``PythonInterface`` instance.
+  the value ``self.xp3_disable_usage_stats = True`` on their ``PythonInterface`` instance.
 
   Every enabled XPPython3 python plugin will be recorded *on program exit*. This information is also
   summarized in `current usage graphs <https://maps.avnwx.com/x-plane/stats>`_. (Note that

@@ -11,7 +11,9 @@ from typing import Any, Optional
 from .fake_xp import XP
 from .glfw_lib import _pair, glfw, raise_window
 from .paths import PYTHON_PLUGINS, XPPYTHON3
-from .windows import Runner, StandaloneWindow
+from .windows import BUNDLE, Runner, StandaloneWindow
+
+_hidden: list[Any] = []                                  # hide_bundle()'s modules: kept, only not importable
 
 
 def find_plugin(path: str) -> str:
@@ -45,6 +47,16 @@ def load_plugin_module(path: str) -> types.ModuleType:
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+def hide_bundle() -> None:
+    """--binding pyimgui: make imgui_bundle and imgee fail to import, as before XPPython3 has downloaded them, so
+    a window which needs them is found out here. (GLFW, already loaded from imgui_bundle, stays.)"""
+    packages = ("imgui_bundle", "imgee")
+    for name in [n for n in sys.modules if n.split(".")[0] in packages]:
+        _hidden.append(sys.modules.pop(name))
+    for name in packages:
+        sys.modules[name] = None                         # type: ignore[assignment]
 
 
 def make_theme(name: Optional[str]) -> Any:
@@ -83,10 +95,9 @@ def start_app(run: Runner, spec: str, theme: Any, size: Optional[tuple[int, int]
         return win
 
     if spec == "imgui-demo":
-        from imgui_bundle import imgui          # pylint: disable=import-outside-toplevel
-
         class ImguiDemo:
             def draw(self, _wid: Any, _ref: Any) -> None:
+                imgui = run.windows[0].adapter.imgui
                 imgui.text("Dear ImGui's demo window is a window of its own, inside this one:")
                 imgui.show_demo_window()
         obj = ImguiDemo()
@@ -187,7 +198,18 @@ def main(doc: str) -> None:
     ap.add_argument("--screenshot")
     ap.add_argument("--hidden", action="store_true")
     ap.add_argument("--font-size", type=float)
+    ap.add_argument("--font")
+    ap.add_argument("--binding", choices=("bundle", "pyimgui"), default="bundle")
     args = ap.parse_args()
+    if args.font and not os.path.exists(args.font):
+        ap.error(f"--font: no file {args.font}")
+    bundle = args.binding == BUNDLE
+    if not bundle:
+        if args.app != "imgui-demo" and ":" not in args.app:
+            ap.error(f"{args.app} is written for imgui-bundle: --binding pyimgui is for imgui-demo and FILE.py:Class")
+        if args.theme:
+            ap.error("--theme needs imgui-bundle (the themes are ImGee's)")
+        hide_bundle()
     if args.screenshot and not args.frames:
         args.frames = 30
     size = tuple(int(v) for v in args.size.lower().split("x")) if args.size else None
@@ -197,19 +219,17 @@ def main(doc: str) -> None:
     run = Runner(args)
     XP.run = run
     devel = Devel(run)
-    if args.app != "imgui-canvas":                       # (that one is Canvas itself)
+    if args.app != "imgui-canvas" and bundle:            # (that one is Canvas itself)
         XP.plugins["xppython3.devel"] = devel
     try:
-        theme = make_theme(args.theme)
+        theme = make_theme(args.theme) if bundle else None
         app, win = start_app(run, args.app, theme, size)      # type: ignore[arg-type]
         app_theme = getattr(app, "theme", None)
         if args.theme and app_theme is not None:            # --theme over the app's own (e.g. remembered) choice
             app_theme.set(make_theme(args.theme).index)
         if args.exec_code:
-            from imgui_bundle import imgui          # pylint: disable=import-outside-toplevel
-
             def before_first() -> None:
-                exec(args.exec_code, {"app": app, "host": win, "imgui": imgui, "run": run})  # pylint: disable=exec-used
+                exec(args.exec_code, {"app": app, "host": win, "imgui": win.adapter.imgui, "run": run})  # pylint: disable=exec-used
         else:
             before_first = None
         run.loop(args.frames, args.screenshot, before_first)

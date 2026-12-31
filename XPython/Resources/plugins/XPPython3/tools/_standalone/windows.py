@@ -15,6 +15,7 @@ from .glfw_lib import (GLFW_COCOA_RETINA_FRAMEBUFFER, GLFW_FOCUSED, GLFW_HOVERED
 from .paths import FONT_DIR, XPLANE
 
 # (after the fake xp, which it imports)
+from XPPython3.xp_imgui._binding import BUNDLE  # pylint: disable=wrong-import-order
 from XPPython3.xp_imgui.host import ImguiHost  # pylint: disable=wrong-import-order
 
 
@@ -23,7 +24,7 @@ class StandaloneWindow(ImguiHost):
     _next_id = 1
 
     def __init__(self, run: "Runner", draw: Callable, title: str, size: tuple[int, int], gl: bool,
-                 font_path: Optional[str], font_size: float, theme: Any, x1: bool) -> None:
+                 font_path: Optional[str], font_size: float, theme: Any, x1: bool, binding: str = BUNDLE) -> None:
         self.run = run
         self.windowID = StandaloneWindow._next_id
         StandaloneWindow._next_id += 1
@@ -56,11 +57,17 @@ class StandaloneWindow(ImguiHost):
         glfw.glfwSetCursorEnterCallback(self.handle, ctypes.cast(self._callbacks[3], _W))
         run.current = self
         super().__init__(draw=draw, contentType=XP.WindowContentTypeOpenGL if gl else XP.WindowContentTypePanelGraphics,
-                         binding="bundle", defaultFontPath=font_path, defaultFontSize=font_size,
+                         binding=binding, defaultFontPath=font_path, defaultFontSize=font_size,
                          theme=theme)
         self._imgui = self.adapter.imgui
-        self._keymap = self._make_keymap()
-        if not x1:                                       # render at the backing scale (fonts too, ImGui 1.92+)
+        self._bundle = self.bindingName == BUNDLE
+        self._keymap: dict[int, Any] = {}
+        self._releases: list[int] = []                   # pyimgui: keys to release in the next frame
+        if self._bundle:
+            self._keymap = self._make_keymap()
+        else:
+            self._configure_pyimgui()
+        if not x1 and self._bundle:                                       # render at the backing scale (fonts too, ImGui 1.92+)
             set_display = self.adapter.set_display
 
             def set_display_scaled(io: Any, width: float, height: float) -> None:
@@ -169,6 +176,43 @@ class StandaloneWindow(ImguiHost):
             m[290 + i] = getattr(K, f"f{i + 1}")
         return m
 
+    def _configure_pyimgui(self) -> None:
+        """pyimgui (ImGui 1.82) looks keys up by number, in io.keys_down[512]: GLFW's numbers here, not X-Plane's
+        (the fake xp's VK_* are past its end). And no imgui.ini written in the current folder."""
+        im, km = self._imgui, self.io.key_map
+        for name, key in (("TAB", 258), ("LEFT_ARROW", 263), ("RIGHT_ARROW", 262), ("UP_ARROW", 265),
+                          ("DOWN_ARROW", 264), ("PAGE_UP", 266), ("PAGE_DOWN", 267), ("HOME", 268), ("END", 269),
+                          ("INSERT", 260), ("DELETE", 261), ("BACKSPACE", 259), ("SPACE", 32), ("ENTER", 257),
+                          ("ESCAPE", 256), ("PAD_ENTER", 335), ("A", 65), ("C", 67), ("V", 86), ("X", 88),
+                          ("Y", 89), ("Z", 90)):
+            km[getattr(im, f"KEY_{name}")] = key
+        self.io.ini_file_name = None
+
+    def _feed_keys_pyimgui(self, io: Any) -> None:
+        """This frame's keys and characters into pyimgui. It sees only which keys are down at each frame, so a key
+        pressed and released since the last one is released in the next."""
+        for key in self._releases:
+            io.keys_down[key] = False
+        self._releases.clear()
+        pressed = set()
+        for key, action, _mods in self._keys:
+            if not 0 <= key < 512:                       # (GLFW_KEY_UNKNOWN is -1)
+                continue
+            if action == GLFW_PRESS:
+                io.keys_down[key] = True
+                pressed.add(key)
+            elif action == GLFW_RELEASE:
+                if key in pressed:
+                    self._releases.append(key)
+                else:
+                    io.keys_down[key] = False
+        self._keys.clear()
+        # The modifier keys themselves (left, right): an event's mods may still have the one it releases.
+        down = io.keys_down
+        io.key_shift = bool(down[340] or down[344])
+        io.key_ctrl = bool(down[341] or down[345] or down[343] or down[347])      # Cmd acts as Ctrl
+        io.key_alt = bool(down[342] or down[346])
+
     def feed_input(self) -> None:
         """This frame's GLFW input into ImGui (before drawFrame)."""
         io = self.io
@@ -187,10 +231,27 @@ class StandaloneWindow(ImguiHost):
             self._button = down
             self.setMouseButton(down)
         for b in (1, 2):                                 # right / middle: straight through
-            io.add_mouse_button_event(b, glfw.glfwGetMouseButton(self.handle, b) == GLFW_PRESS)
+            pressed = glfw.glfwGetMouseButton(self.handle, b) == GLFW_PRESS
+            if self._bundle:
+                io.add_mouse_button_event(b, pressed)
+            else:
+                io.mouse_down[b] = pressed
         if self._wheel[0] or self._wheel[1]:
-            io.add_mouse_wheel_event(self._wheel[0], self._wheel[1])
+            if self._bundle:
+                io.add_mouse_wheel_event(self._wheel[0], self._wheel[1])
+            else:
+                io.mouse_wheel_horizontal += self._wheel[0]
+                io.mouse_wheel += self._wheel[1]
             self._wheel = [0.0, 0.0]
+        if self._bundle:
+            self._feed_keys_bundle(io)
+        else:
+            self._feed_keys_pyimgui(io)
+        for c in self._chars:
+            io.add_input_character(c)
+        self._chars.clear()
+
+    def _feed_keys_bundle(self, io: Any) -> None:
         K = self._imgui.Key
         for key, action, mods in self._keys:
             io.add_key_event(K.mod_shift, bool(mods & GLFW_MOD_SHIFT))
@@ -200,9 +261,6 @@ class StandaloneWindow(ImguiHost):
             if k is not None and action in (GLFW_PRESS, GLFW_RELEASE):
                 io.add_key_event(k, action == GLFW_PRESS)
         self._keys.clear()
-        for c in self._chars:
-            io.add_input_character(c)
-        self._chars.clear()
 
     def update_cursor(self) -> None:
         """ImGui's requested cursor shape -> the OS cursor (instead of ImGui drawing one)."""
@@ -210,9 +268,13 @@ class StandaloneWindow(ImguiHost):
         if shape == self._cursor_shape:
             return
         self._cursor_shape = shape
-        M = self._imgui.MouseCursor_
-        glfw_shape = {int(M.text_input): 0x36002, int(M.hand): 0x36004, int(M.resize_ew): 0x36005,
-                      int(M.resize_ns): 0x36006, int(M.resize_all): 0x36009, int(M.not_allowed): 0x3600A}.get(shape)
+        def cursor_id(name: str) -> int:
+            if self._bundle:
+                return int(getattr(self._imgui.MouseCursor_, name))
+            return int(getattr(self._imgui, f"MOUSE_CURSOR_{name.upper()}"))
+        glfw_shape = {cursor_id("text_input"): 0x36002, cursor_id("hand"): 0x36004, cursor_id("resize_ew"): 0x36005,
+                      cursor_id("resize_ns"): 0x36006, cursor_id("resize_all"): 0x36009,
+                      cursor_id("not_allowed"): 0x3600A}.get(shape)
         cursor = self.run.cursor(glfw_shape) if glfw_shape else None
         glfw.glfwSetCursor(self.handle, cursor)
 
@@ -359,8 +421,10 @@ class Runner:
         # that window its GL context back afterwards (ImguiHost restores the ImGui context itself).
         gl_ctx, current = glfw.glfwGetCurrentContext(), self.current
         try:
-            win = StandaloneWindow(self, draw, title, size, a.gl, font_path or default_font(),
-                                   font_size or a.font_size or 16, theme, a.x1)
+            # (pyimgui: ImGui's built-in font unless --font gives one, as an xp_imgui.Window)
+            font = font_path or a.font or (default_font() if a.binding == BUNDLE else None)
+            win = StandaloneWindow(self, draw, title, size, a.gl, font, font_size or a.font_size or 16, theme, a.x1,
+                                   a.binding)
             self.windows.append(win)
         finally:
             if gl_ctx:

@@ -26,6 +26,11 @@ Options:
     --screenshot FILE    with --frames: save the last frame as a PNG (at the framebuffer's resolution), then exit
     --hidden             do not show the window (for --screenshot runs)
     --font-size PX       default font size (default 16, or the app's own)
+    --font FILE          default font, a .ttf or .otf (default: ImGee's Roboto; pyimgui: ImGui's built-in font,
+                         which ignores --font-size)
+    --binding NAME       bundle (the default) or pyimgui: the ImGui the app draws with, as xp_imgui.Window's
+                         binding=. With pyimgui, for imgui-demo and FILE.py:Class only, importing imgui_bundle or
+                         imgee fails, as before XPPython3 has downloaded them; no ImGee themes
 
 It runs under XPPython3's own Python (Resources/plugins/XPPython3/mac_x64/python3.12/...), so it sees the
 modules installed with XPPython3 (PyOpenGL, Pillow ...); started with another Python it re-executes itself

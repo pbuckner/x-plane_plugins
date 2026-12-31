@@ -13,6 +13,7 @@ def download() -> None:
     xp.log("Copying sample files from github -> PythonPlugins/samples")
     z = ZipDownload()
     z.install_path = samplesPath
+    z.heading = 'Sample Plugins'
     z.initial_progress_msg = 'Updating XPPython3 Sample plugins -> PythonPlugins/samples'
     z.final_progress_msg = ("XPPython3 Successfully Installed.\n\n"
                             " • You should install 3rd party plugins in: \n"

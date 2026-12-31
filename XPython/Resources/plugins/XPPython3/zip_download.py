@@ -1,4 +1,4 @@
-from typing import Self, Optional
+from typing import Self, Any, Optional
 import hashlib
 import os
 import threading
@@ -37,6 +37,7 @@ class MyZipFile(ZipFile):
 
 
 class ZipDownload:
+    heading = "Update"
     initial_progress_msg = "Updating file"
     final_progress_msg = "Update complete"
     download_path = os.path.join(xp.getSystemPath(), 'Resources', 'Downloads')
@@ -51,11 +52,25 @@ class ZipDownload:
         self.progressWindow = None
         self.caption = ''
         self.progress = 0.0
+        self.succeeded: Optional[bool] = None            # None until the download has ended
         self.flightLoopID: Optional[XPLMFlightLoopID] = None
+
+    def openWindow(self: Self, num_captions: int) -> Any:
+        """The window showing the progress. If it cannot be opened, the older one: it may be what is to be updated."""
+        try:
+            # (here, not above: updater imports, by way of others, this module)
+            from XPPython3.updater.message import DownloadWindow  # pylint: disable=import-outside-toplevel
+            window = DownloadWindow(self.heading, self.initial_progress_msg, num_captions)
+            window.open()
+            return window
+        except Exception as e:  # pylint: disable=broad-except
+            xp.log(f"Could not open the download window, using a simpler one: {type(e).__name__}: {e}")
+            return XPProgressWindow(self.initial_progress_msg, num_captions)
 
     def get_zipfile(self: Self, download_url: str, cksum: Optional[str] = None) -> None:
         num_captions = max(2, len(self.initial_progress_msg.split('\n')), len(self.final_progress_msg.split('\n')))
-        self.progressWindow = XPProgressWindow(self.initial_progress_msg, num_captions)
+        self.succeeded = None
+        self.progressWindow = self.openWindow(num_captions)
         self.flightLoopID = xp.createFlightLoop(self.progressFLCallback)
         xp.scheduleFlightLoop(self.flightLoopID, -1)
         log(f"ZipDownload.get_zipfile called with: {download_url}")
@@ -70,8 +85,14 @@ class ZipDownload:
 
     def progressFLCallback(self: Self, *_args, **_kwargs) -> int:
         if self.progressWindow:
+            succeeded = self.succeeded                   # (first: the thread sets it last)
             self.progressWindow.setCaption(self.caption)
             self.progressWindow.setProgress(self.progress)
+            if hasattr(self.progressWindow, 'finished'):
+                if succeeded is None:
+                    return -1
+                self.progressWindow.finished(succeeded)
+                return 0
             if xp.isWidgetVisible(self.progressWindow.progressWindow):
                 return -1
         return 0
@@ -84,13 +105,16 @@ class ZipDownload:
 
     def _download_wrapper(self: Self, download_url: str, cksum: Optional[str] = None) -> None:
         log('Download started')
+        succeeded = False
         try:
             msg = self._download(download_url, cksum)
+            succeeded = msg is self.final_progress_msg
         except Exception as e:  # pylint: disable=broad-except
             msg = f'Download failed with exception {e}'
         if msg:
             log(msg)
             self.setCaption(msg)
+        self.succeeded = succeeded
 
     def _download(self: Self, download_url: str, cksum: Optional[str] = None) -> str:
         # returned 'str' is the last message (success or failure message) which

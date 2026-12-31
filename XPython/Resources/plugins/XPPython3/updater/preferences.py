@@ -1,20 +1,33 @@
+"""The Preferences window, and the preferences file. To see it without X-Plane (it reads, and Save writes, that
+X-Plane's preferences):
+
+    tools/standalone.py updater/preferences.py:Preferences --binding pyimgui --gl --size 640x510 \\
+        --font "<X-Plane>/Resources/fonts/Roboto-Regular.ttf"
+"""
 from typing import Self, Any
 import uuid
 import webbrowser
 import os
 import configparser
 from XPPython3 import xp
-from XPPython3.xp_typing import XPLMCommandRef, XPLMCommandPhase, XPWidgetID, XPWidgetMessage
-from .my_widget_window import MyWidgetWindow
+from XPPython3.updater.styled_window import HEADER, MARGIN, StyledWindow
+from XPPython3.xp_typing import XPLMCommandRef, XPLMCommandPhase
+
+DOCUMENTATION = 'https://xppython3.rtfd.io/en/latest/usage/preferences.html'
 
 
-class Preferences:
+class Preferences(StyledWindow):
+    TITLE = "XPPython3 Preferences"
+    HEADING = "Preferences"
+    SUBHEADING = "Enable/Disable common preferences and click 'Save' when complete."
+    WIDTH, HEIGHT = 640, 510
+
     def __init__(self: Self) -> None:
+        super().__init__()
         self.preferences: dict = {}
         self.popup_preferences_dialog = False
-        self.temp_preferences: dict = {}
-        self.window = MyWidgetWindow()
         self.config_ini = self.load_config()
+        self.temp_preferences: dict = self.preferences.copy()   # as edited in the window, until Save
 
     def save_config(self: Self, preferences: dict) -> None:
         ini_file = os.path.join(xp.getSystemPath(), 'Output', 'preferences', 'xppython3.ini')
@@ -67,135 +80,69 @@ class Preferences:
 
     def toggleCommand(self: Self, _inCommand: XPLMCommandRef, inPhase: XPLMCommandPhase, _refCon: Any) -> int:
         if inPhase == xp.CommandBegin:
-            if not (self.window and self.window.widgetID):
-                self.createWindow()
-            else:
-                if not xp.isWidgetVisible(self.window.widgetID):
-                    xp.destroyWidget(self.window.widgetID)
-                    self.window.widgetID = None
+            if self.win is None or not self.win.isVisible():
+                # Opened: what is in the file, not what was left by Cancel (or the close box, which is the same)
+                self.load_config()
+                self.temp_preferences = self.preferences.copy()
+                if self.win is None:
                     self.createWindow()
+                    self.center()
                 else:
-                    xp.showWidget(self.window.widgetID)
-                    xp.bringRootWidgetToFront(self.window.widgetID)
+                    self.win.setVisible(True)
+            xp.bringWindowToFront(self.win.windowID)
         return 0
 
-    def createWindow(self: Self) -> None:
-        self.load_config()
-        self.temp_preferences = self.preferences.copy()
-        fontID = xp.Font_Proportional
-        _w, strHeight, _ignore = xp.getFontDimensions(fontID)
+    def save(self: Self) -> None:
+        self.preferences = self.temp_preferences.copy()
+        self.save_config({key: str(value) for key, value in self.preferences.items()})
 
-        lines = ["Enable/Disable common preferences and click 'Save' when complete.",
-                 " ",
-                 "We'd like your permission to do the following, anonymously:",
-                 " ",
-                 "          Check for updates to XPPython3",
-                 "          Collect XPPython3 usage statistics",
-                 "          Collect Python Plugins usage statistics",
-                 " ",
-                 "XPPython3 is free and does not require Internet access to use.",
-                 "For details on what we may collect, why, and what your options are, see:",
-                 " ",
-                 " ",
-                 "You can update by selecting the XPPython3 -> Preferences menu.",
-                 " ",
-                 "------",
-                 " ",
-                 "If you are debugging python plugins, you might find these options useful",
-                 "(there is a slight performance impact):",
-                 " ",
-                 "          Enable debug mode (verbose python logging & disable usage collection)",
-                 "          Enable log flush on write",
-                 " ",
-                 " ",
-                 ]
-        left = 100
-        top = 500
+    def option(self: Self, imgui: Any, name: str, label: str) -> None:
+        """A preference's checkbox."""
+        imgui.set_cursor_pos_x(2 * MARGIN)
+        _changed, self.temp_preferences[name] = self.checkbox(imgui, label, bool(self.temp_preferences[name]))
 
-        width = -1
-        for line in lines:
-            width = int(max(width, xp.measureString(fontID, line)))
-        width = width + 20
-        height = int(len(lines) * (strHeight + 5) + 40 + 40)
+    def content(self: Self, imgui: Any, width: float) -> None:
+        def text(s: str) -> None:
+            imgui.set_cursor_pos_x(MARGIN)
+            imgui.push_text_wrap_pos(width - MARGIN)
+            imgui.text_wrapped(s)
+            imgui.pop_text_wrap_pos()
 
-        self.window.widgetID = xp.createWidget(left, top, left + width, top - height, 1, "XPPython3 Preferences",
-                                               1, 0, xp.WidgetClass_MainWindow)
-        winID = xp.getWidgetUnderlyingWindow(self.window.widgetID)
-        xp.setWindowPositioningMode(winID, xp.WindowCenterOnMonitor, -1)
-        # No close button in window header... use "Save", "Cancel" buttons
-        xp.addWidgetCallback(self.window.widgetID, self.windowCallback)
-        top -= 30
-        right = left + width
-        bottom = int(top - strHeight)
+        imgui.push_style_var(imgui.STYLE_FRAME_PADDING, (4, 3))    # (smaller boxes than About's: there are more)
+        imgui.set_cursor_pos_y(HEADER + 16)
+        text("We'd like your permission to do the following, anonymously:")
+        self.option(imgui, 'check_for_update', "Check for updates to XPPython3")
+        self.option(imgui, 'collect_xppython3_stats', "Collect XPPython3 usage statistics")
+        self.option(imgui, 'collect_python_plugin_stats', "Collect Python Plugins usage statistics")
+        imgui.dummy(0, 2)
+        text("XPPython3 is free and does not require Internet access to use.\n"
+             "For details on what we may collect, why, and what your options are, see:")
+        imgui.pop_style_var()
+        imgui.set_cursor_pos_x(2 * MARGIN)
+        if imgui.button("Documentation"):
+            webbrowser.open(DOCUMENTATION)
 
-        checkboxes = {4: 'check_for_update',
-                      5: 'collect_xppython3_stats',
-                      6: 'collect_python_plugin_stats',
-                      19: 'debug',
-                      20: 'flush_log'}
+        y = imgui.get_cursor_pos_y() + 4
+        self.separator(imgui, y)
+        imgui.set_cursor_pos_y(y + 12)
+        imgui.push_style_var(imgui.STYLE_FRAME_PADDING, (4, 3))
+        text("If you are debugging python plugins, you might find these options useful "
+             "(there is a slight performance impact):")
+        self.option(imgui, 'debug', "Enable debug mode (verbose python logging & disable usage collection)")
+        self.option(imgui, 'flush_log', "Enable log flush on write")
+        imgui.pop_style_var()
 
-        for idx, line in enumerate(lines):
-            strWidth = xp.measureString(fontID, line)
-            xp.createWidget(left + 10, top, int(left + strWidth), bottom,
-                            1, line, 0,
-                            self.window.widgetID, xp.WidgetClass_Caption)
-            if idx in checkboxes:
-                self.window.widgets[checkboxes[idx]] = xp.createWidget(left + 25, top, left + 35, bottom,
-                                                                       1, '', 0, self.window.widgetID,
-                                                                       xp.WidgetClass_Button)
-                xp.setWidgetProperty(self.window.widgets[checkboxes[idx]],
-                                     xp.Property_ButtonType, xp.RadioButton)
-                xp.setWidgetProperty(self.window.widgets[checkboxes[idx]],
-                                     xp.Property_ButtonBehavior, xp.ButtonBehaviorCheckBox)
-                xp.setWidgetProperty(self.window.widgets[checkboxes[idx]],
-                                     xp.Property_ButtonState, 1 if self.preferences[checkboxes[idx]] else 0)
-
-            top -= strHeight + 5
-            bottom = top - strHeight
-
-        s = " Documentation "
-        strWidth = xp.measureString(fontID, s)
-        right = int(left + strWidth)
-        v_offset = 13 * (strHeight + 5) - 3
-        self.window.widgets['documentation'] = xp.createWidget(left + 135, top + v_offset, right + 135, bottom + v_offset,
-                                                               1, s, 0, self.window.widgetID,
-                                                               xp.WidgetClass_Button)
-
-        s = " Save "
-        strWidth = xp.measureString(fontID, s)
-        right = int(left + strWidth)
-        self.window.widgets['save_button'] = xp.createWidget(left + 100, top, right + 100, bottom,
-                                                             1, s, 0, self.window.widgetID,
-                                                             xp.WidgetClass_Button)
-
-        s = " Cancel "
-        strWidth = xp.measureString(fontID, s)
-        right = int(left + strWidth)
-        self.window.widgets['cancel_button'] = xp.createWidget(left + 200, top, right + 200, bottom,
-                                                               1, s, 0, self.window.widgetID,
-                                                               xp.WidgetClass_Button)
-
-    def windowCallback(self: Self, inMessage: XPWidgetMessage, _inWidget: XPWidgetID, inParam1: Any, _inParam2: Any) -> int:
-        if inMessage == xp.Msg_ButtonStateChanged:
-            for x in self.preferences:
-                try:
-                    if inParam1 == self.window.widgets[x]:
-                        self.temp_preferences[x] = xp.getWidgetProperty(inParam1, xp.Property_ButtonState) == 1
-                except KeyError:
-                    pass
-            return 1
-        if inMessage == xp.Msg_PushButtonPressed:
-            if inParam1 == self.window.widgets['save_button']:
-                self.preferences = {key: str(value) for key, value in self.temp_preferences.items()}
-                self.save_config(self.preferences)
-                if self.window.widgetID:
-                    xp.hideWidget(self.window.widgetID)
-
-            if inParam1 == self.window.widgets['cancel_button']:
-                if self.window.widgetID:
-                    xp.hideWidget(self.window.widgetID)
-
-            if inParam1 == self.window.widgets['documentation']:
-                webbrowser.open('https://xppython3.rtfd.io/en/latest/usage/preferences.html')
-                return 1
-        return 0
+        button_width, button_height, gap = 90, 30, 8
+        y = imgui.get_window_height() - MARGIN - button_height
+        self.separator(imgui, y - 14)
+        imgui.set_cursor_pos((MARGIN, y - 1))
+        imgui.push_text_wrap_pos(width - MARGIN - 2 * button_width - 3 * gap)
+        imgui.text_wrapped("You can update by selecting the XPPython3 -> Preferences menu.")
+        imgui.pop_text_wrap_pos()
+        imgui.set_cursor_pos((width - MARGIN - 2 * button_width - gap, y))
+        if imgui.button("Save", button_width, button_height):
+            self.save()
+            self.win.setVisible(False)
+        imgui.set_cursor_pos((width - MARGIN - button_width, y))
+        if imgui.button("Cancel", button_width, button_height):
+            self.win.setVisible(False)

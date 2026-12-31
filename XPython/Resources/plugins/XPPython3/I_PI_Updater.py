@@ -5,8 +5,7 @@ import os
 from XPPython3 import scriptupdate
 from XPPython3 import xp
 from XPPython3.utils import samples
-from XPPython3.ui import popups
-from XPPython3.updater import Pip, About, Performance, Preferences, Usage
+from XPPython3.updater import Pip, About, Performance, Preferences, Usage, message, pip_output
 from XPPython3.updater.version import calc_update
 from XPPython3.xp_typing import XPLMCommandPhase, XPLMCommandRef, XPLMMenuID
 
@@ -27,6 +26,8 @@ class MyConfig(scriptupdate.Updater):
                         'sdk': xp.getVersions()[1]}
     VersionCheckURL = 'https://maps.avnwx.com/x-plane/versions.json'
     ConfigFilename = 'updater.pkl'
+    update_window_heading = "Update XPPython3"
+    initial_progress_msg = "Downloading and installing the new version"
     defaults = {
         'autoUpgrade': False,
         'beta': False,
@@ -46,7 +47,7 @@ class PythonInterface(MyConfig):
         self.stats: dict = {}
         self.updateMenuIdx: Optional[int] = None
         self.frame_rate_period_dref = xp.findDataRef('sim/time/framerate_period')
-        self.need_to_keep_a_handle_to_this: Any = None  # need to hold onto window handle (see below)
+        self.updates_disabled: Optional[message.MessageWindow] = None
         self.cmds: List = [
             {'command': 'XPPython3/update',
              'description': 'Update XPPython3 Plugin',
@@ -136,8 +137,10 @@ class PythonInterface(MyConfig):
         if inPhase == xp.CommandBegin:
             if self.do_not_check_for_updates:
                 # (user has selected the menu item, but 'do_not_check' is set...)
-                lines = [" ",
-                         "Current XPPython3 preferences are set to NOT check for updates.",
+                if self.updates_disabled is not None and self.updates_disabled.isOpen():
+                    xp.bringWindowToFront(self.updates_disabled.win.windowID)
+                    return 0
+                lines = ["Current XPPython3 preferences are set to NOT check for updates.",
                          " ",
                          "To update, you must enable checking (and disable debug, if set):",
                          " 1) Select XPPython3-> Preferences menu",
@@ -149,7 +152,10 @@ class PythonInterface(MyConfig):
                          "and will enable you to update it, if you desire."
                          ]
 
-                self.need_to_keep_a_handle_to_this = popups.Popup("Updates Disabled", lines)
+                self.updates_disabled = message.MessageWindow(
+                    "Updates Disabled", "Updates Disabled", text='\n'.join(lines),
+                    button=("Preferences", lambda: xp.commandOnce(self.cmds[4]['commandRef'])))
+                self.updates_disabled.open()
                 return 0
 
             for variant in ('mac_x64', 'lin_x64', 'win_x64'):
@@ -172,13 +178,10 @@ class PythonInterface(MyConfig):
 
         xp.unregisterFlightLoopCallback(self.performance.fLCallback, None)
 
-        for x in (self.pip, self.about, self.performance, self.preferences):
-            window = getattr(x, 'window')
-            if window:
-                widgetID = getattr(window, 'widgetID')
-                if widgetID:
-                    xp.destroyWidget(widgetID, 1)
-                    widgetID = None
+        for window in (self.about, self.preferences, self.performance, self.pip):
+            window.cleanup()
+        pip_output.cleanup()
+        message.cleanup()
 
         self.save()
         pref = self.preferences.preferences

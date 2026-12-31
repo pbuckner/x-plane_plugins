@@ -26,6 +26,8 @@ from XPPython3.updater.version import calc_update, Version, VersionUnknownExcept
 class Updater(Config):
     VersionCheckURL = "http://example.com/foo.json"
     VersionCheckData: dict[str, Any] = {}
+    update_window_heading = "Update"
+    initial_progress_msg = ""
 
     """
     To Use
@@ -72,7 +74,7 @@ class Updater(Config):
           if available. Otherwise, betas are ignored. (See documentation of Version for format of numbers)
     """
     def __init__(self: Self) -> None:
-        self.initial_progress_msg = f"Updating {self.Name} Plugin"
+        self.initial_progress_msg = self.initial_progress_msg or f"Updating {self.Name} Plugin"
         self.final_progress_msg = "Upgrade complete.\nRestart X-Plane to load new version."
         super(Updater, self).__init__()
         self.download_path = os.path.join(xp.getSystemPath(), 'Resources', 'Downloads', self.Sig)
@@ -176,6 +178,7 @@ class Updater(Config):
                     xp.systemLog(">>>>> Automatically upgrading")
                     z = ZipDownload()
                     z.install_path = self.install_path
+                    z.heading = self.update_window_heading
                     z.initial_progress_msg = self.initial_progress_msg
                     z.final_progress_msg = self.final_progress_msg
                     z.backup = False

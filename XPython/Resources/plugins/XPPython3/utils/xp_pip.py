@@ -8,6 +8,7 @@ import queue
 import threading
 import stat
 import subprocess
+from collections.abc import Callable
 from XPPython3.ui.popups import ScrollingPopup
 from pip._vendor.packaging.version import Version
 from pip._vendor.packaging.requirements import Requirement
@@ -84,7 +85,8 @@ def load_requirements(requirements: Optional[list | str] = None, force: bool = F
         return False
 
 
-def load_packages(packages: Optional[list | str] = None, start_message: Optional[str] = None, end_message: Optional[str] = None) -> bool:
+def load_packages(packages: Optional[list | str] = None, start_message: Optional[str] = None, end_message: Optional[str] = None,
+                  on_done: Optional[Callable[[Optional[int]], None]] = None) -> bool:
     """Install (or upgrade) the given python package(s) using pip.
 
     packages may be a single package name/specifier string, or a list of them,
@@ -93,6 +95,8 @@ def load_packages(packages: Optional[list | str] = None, start_message: Optional
     pip runs asynchronously in a background thread; its output is displayed in a
     "PIP Output" popup window and copied to the XPPython3 log when complete.
     start_message / end_message, if provided, are displayed before / after pip output.
+    on_done, if provided, is called when pip has ended, with its exit status: 0 if it
+    succeeded, None if it could not be run.
 
     Returns False if no packages were provided, True once pip has been started.
     (True does not indicate the install succeeded.)
@@ -114,11 +118,12 @@ def load_packages(packages: Optional[list | str] = None, start_message: Optional
            '--upgrade',
            # '--target', target,
            ] + packages
-    startPipCall(cmd, {'start': start_message, 'end': end_message}, temp_file=None)
+    startPipCall(cmd, {'start': start_message, 'end': end_message}, temp_file=None, on_done=on_done)
     return True
 
 
-def remove_packages(packages: Optional[list | str] = None, start_message: Optional[str] = None, end_message: Optional[str] = None) -> bool:
+def remove_packages(packages: Optional[list | str] = None, start_message: Optional[str] = None, end_message: Optional[str] = None,
+                    on_done: Optional[Callable[[Optional[int]], None]] = None) -> bool:
     """Uninstall the given python package(s) using pip.
 
     packages may be a single package name string, or a list of them,
@@ -127,6 +132,8 @@ def remove_packages(packages: Optional[list | str] = None, start_message: Option
     pip runs asynchronously in a background thread; its output is displayed in a
     "PIP Output" popup window and copied to the XPPython3 log when complete.
     start_message / end_message, if provided, are displayed before / after pip output.
+    on_done, if provided, is called when pip has ended, with its exit status: 0 if it
+    succeeded, None if it could not be run.
 
     Returns False if no packages were provided, True once pip has been started.
     (True does not indicate the packages were removed.)
@@ -145,7 +152,7 @@ def remove_packages(packages: Optional[list | str] = None, start_message: Option
     cmd = [xp.pythonExecutable,
            '-s', '-m', 'pip', 'uninstall', '--yes',
            ] + packages
-    startPipCall(cmd, {'start': start_message, 'end': end_message}, temp_file=None)
+    startPipCall(cmd, {'start': start_message, 'end': end_message}, temp_file=None, on_done=on_done)
     return True
 
 
@@ -165,11 +172,70 @@ def list_packages() -> list[tuple[str, str]]:
         return []
 
 
-def startPipCall(cmd: Optional[list] = None, msgs: Optional[dict] = None, temp_file: Optional[str] = None) -> None:
+DONE = '[DONE]'                                          # pip()'s last item in the queue: (DONE, pip's exit status)
+
+
+def outputWindow() -> Any:
+    """The "PIP Output" window. If it cannot be opened, the older one: packages are to be installed all the same
+    (they may be what is missing)."""
+    try:
+        # (here, not above: updater imports this module)
+        from XPPython3.updater.pip_output import PipOutput  # pylint: disable=import-outside-toplevel
+        window: Any = PipOutput()
+        window.open()
+        return window
+    except Exception as e:  # pylint: disable=broad-except
+        xp.log(f"xp_pip: could not open the PIP Output window, using a simpler one: {type(e).__name__}: {e}")
+        return ScrollingPopup("PIP Output", 100, 400, 600, 100)
+
+
+def recordsFile() -> str:
+    """Which plugin asked for which package, which pip does not keep: {name: {'by': plugin module, 'version'}}."""
+    return os.path.join(xp.getSystemPath(), 'Output', 'preferences', 'xppython3_packages.json')
+
+
+def readRecords() -> dict:
+    try:
+        with open(recordsFile(), encoding='utf-8') as fp:
+            records = json.load(fp)
+        return records if isinstance(records, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def recordInstalled(report: str, by: str) -> None:
+    """report: the file pip wrote (--report), listing what it has installed."""
+    try:
+        with open(report, encoding='utf-8') as fp:
+            installed = json.load(fp)['install']
+        records = readRecords()
+        for item in installed:
+            if not item.get('requested'):                # (there because another package needs it)
+                continue
+            name = re.sub(r'[-_.]+', '-', item['metadata']['name']).lower()
+            asked = by
+            if by == 'XPPython3.I_PI_Updater':           # upgraded in our window: still that plugin's
+                asked = records.get(name, {}).get('by', by)
+            records[name] = {'by': asked, 'version': item['metadata']['version']}
+        with open(recordsFile(), 'w', encoding='utf-8') as fp:
+            json.dump(records, fp, indent=1, sort_keys=True)
+    except Exception as e:  # pylint: disable=broad-except   (nothing depends on it)
+        xp.log(f"xp_pip: could not record what was installed: {type(e).__name__}: {e}")
+
+
+def startPipCall(cmd: Optional[list] = None, msgs: Optional[dict] = None, temp_file: Optional[str] = None,
+                 on_done: Optional[Callable[[Optional[int]], None]] = None) -> None:
     all_msgs = {'start': None, 'end': None}
     all_msgs.update(msgs or {})
 
-    pip_output_popup = ScrollingPopup("PIP Output", 100, 400, 600, 100)
+    report = None
+    if cmd and 'install' in cmd:
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as fp:
+            report = fp.name
+        at = cmd.index('install') + 1
+        cmd = cmd[:at] + ['--report', report] + cmd[at:]
+
+    pip_output_popup = outputWindow()
     q: queue.Queue = queue.Queue()
 
     if all_msgs['start']:
@@ -182,7 +248,10 @@ def startPipCall(cmd: Optional[list] = None, msgs: Optional[dict] = None, temp_f
                                           refCon={'q': q,
                                                   'popup': pip_output_popup,
                                                   'msgs': all_msgs,
-                                                  'tempfile': temp_file})
+                                                  'tempfile': temp_file,
+                                                  'report': report,
+                                                  'by': xp.getSelfModuleName(),
+                                                  'on_done': on_done})
     xp.scheduleFlightLoop(pipWindowLoopID, -1)
 
 
@@ -190,30 +259,39 @@ def pipWindowLoop(_since: float, _elapsed: float, _counter: float, refCon: Any) 
     q = refCon['q']
     pip_output_popup = refCon['popup']
     msgs = refCon['msgs']
-    try:
-        line = q.get_nowait()
-        if line == '[DONE]':
-            pip_output_popup.add(" -- [Completed] --")
+    while True:
+        try:
+            line = q.get_nowait()
+        except queue.Empty:
+            return -10  # Check again in 10 frames
+        if isinstance(line, tuple):                      # (DONE, returncode)
+            returncode = line[1]
+            pip_output_popup.add(" -- [Completed] --" if returncode == 0 else " -- [Failed] --")
             for i in pip_output_popup.get_data():
                 xp.log(f"PIP>> {i}")
             if msgs['end']:
                 for msg_line in msgs['end'].split('\n'):
                     pip_output_popup.add(msg_line)
-            if refCon['tempfile']:
-                try:
-                    os.unlink(refCon['tempfile'])
-                except (PermissionError, FileNotFoundError):
-                    pass
+            if refCon['report'] and returncode == 0:
+                recordInstalled(refCon['report'], refCon['by'])
+            for name in (refCon['tempfile'], refCon['report']):
+                if name:
+                    try:
+                        os.unlink(name)
+                    except (PermissionError, FileNotFoundError):
+                        pass
+            if hasattr(pip_output_popup, 'finished'):
+                pip_output_popup.finished(returncode)
+            if refCon['on_done']:
+                refCon['on_done'](returncode)
             return 0
         pip_output_popup.add(line)
-    except queue.Empty:
-        pass
-    return -10  # Check again in 10 frames
 
 
 def pip(cmd, q):
     xp.log(f"Doing {' '.join(cmd)}")
     q.put(f"$ {' '.join(cmd)}")
+    returncode = None
     try:
         with subprocess.Popen(cmd,
                               stdout=subprocess.PIPE,
@@ -225,9 +303,11 @@ def pip(cmd, q):
                 if line[-1] == '\n':
                     line = line[:-1]
                 q.put(line)
+        returncode = sub.returncode
         xp.log("All done")
     except PermissionError:
-        xp.log(f"Error: {cmd[0]} does not have executable permission.")
+        q.put(f"Error: {cmd[0]} does not have executable permission.")
     except FileNotFoundError:
-        xp.log(f"Error: {cmd[0]} not found.")
-    q.put('[DONE]')
+        q.put(f"Error: {cmd[0]} not found.")
+    finally:
+        q.put((DONE, returncode))

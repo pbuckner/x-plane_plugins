@@ -24,7 +24,21 @@ Known Bugs
      integrated with FlyWithLua and now with XPPython3, as the ``imgee`` package (``import imgee``), which XPPython3 installs.
      See :mod:`imgee` for examples.
 
+   * **New XPPython3 windows**. The windows opened from the XPPython3 menu (About, Preferences, Performance, Pip Package Installer, and those
+     for updates and samples) have been redone using ImGui and OpenGL.
+
+     * **Performance** has a bar for each plugin, and a graph of the time used. The *Custom Widgets* column is now *XPWidgets*. See :doc:`/usage/performance`.
+     * **Pip Package Installer** also lists the installed packages: what each is for, when it was installed and which plugins use it. You can
+       upgrade and remove them. See :doc:`/usage/pip`.
+     * **PIP Output** tells you if pip failed. It used to say "Completed" either way.
+
+:Fixes:
+   * **Preferences**: after pressing Save, python plugin usage statistics were not sent when that session ended, even if you had enabled them.
+   * :py:class:`xp_imgui.Window` with ``binding="pyimgui"``: the Return key now ends a text field (only the keypad's Enter key did) and, on
+     Mac and Linux, copy and paste use the system clipboard.
+
 :Changes:
+   * :py:func:`utils.xp_pip.load_packages`: new optional parameter *on_done*, a function called when pip has completed.
    * :py:class:`xp_imgui.AvionicsDevice`: parameter ``draw`` is now ``screenDraw``, to match :py:func:`xp.createAvionicsEx`.
      ``draw`` still works, but is deprecated.
    * :py:class:`xp_imgui.AvionicsDevice`: new parameter *binding*, which defaults to ``'bundle'``. In v4.8.0, devices always

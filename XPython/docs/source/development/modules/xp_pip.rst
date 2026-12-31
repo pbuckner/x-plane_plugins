@@ -73,11 +73,13 @@ Calling Pip with Popup
 Invoking pip in this manner will result in a popup window informing the user what is being done, and
 logs the result in the python log file.
 
-.. py:function:: load_packages(packages=None, start_message=None, end_message=None) -> bool
+.. py:function:: load_packages(packages=None, start_message=None, end_message=None, on_done=None) -> bool
 
   :param list | str packages: *list* of packages names. You can pass a *single package* as a str and we'll convert
   :param str start_message: Optional message displayed as first line(s) of output
   :param str end_message: Optional message displayed as last line(s) of output
+  :param on_done: Optional function called when pip has completed, with its exit status
+  :type on_done: Callable[[Optional[int]], None]
   :return: True *if there are packages to install*. Return does not indicate success/failure of installation
 
   The *start_message* defaults to nothing. It may be more friendly to tell the user
@@ -93,10 +95,18 @@ logs the result in the python log file.
   After installation, the popup message box will *still be displayed* and the user should close it.
 
   .. image:: /images/pip_output.png
-     :width: 500px
+     :width: 640px
 
-  This is *asynchronous*, which means there is no easy way for your (other) code to know if/when it
-  has completed. Therefore, it is best suited for a "install-and-restart" type of installation routine.
+  This is *asynchronous*: the function returns before pip has completed. If your (other) code needs to know when it
+  has, provide *on_done*. It is called (from a flight loop) with pip's exit status: ``0`` if it succeeded, any other
+  number if it failed, or ``None`` if pip could not be run::
+
+    def installed(status):
+        xp.log("Installed" if status == 0 else f"pip failed: {status}")
+
+    xp_pip.load_packages('pytz', on_done=installed)
+
+  Otherwise, it is best suited for a "install-and-restart" type of installation routine.
 
   You might code it as::
 
@@ -160,7 +170,7 @@ logs the result in the python log file.
   to "This information has been added to XPPython3 log file."
     
   .. image:: /images/xp_pip_requirements.png
-               :width: 500px
+               :width: 640px
 
 .. _call_pip_sync:
 

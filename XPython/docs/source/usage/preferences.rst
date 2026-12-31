@@ -5,13 +5,14 @@ The **Preferences** popup displays user-settable preferences which relate to the
 opposed to preferences which may relate to any particular python plugin.)
 
 .. image:: /images/prefs.png
+   :width: 640px
            
 * **Documentation**: opens a browser to this page.
 
 * **Save**: records your changes to disk and closes the window:
   you will need to restart X-Plane to have them take effect.
 
-* **Cancel**: discards any changes and closes the window.
+* **Cancel**: discards any changes and closes the window. (Closing the window with its close box does the same.)
 
 There are a few very important settings you should consider, each relates to Internet access
 and possible collection of usage data. None of these options are required nor is there

@@ -13,6 +13,7 @@ and current version number. It will indicate when a new version is available (we
 update your version.)
 
    .. image:: /images/about.png
+      :width: 600px
 
 * **User Documentation** opens a browser to :doc:`/usage/installation_plugin`.
 
@@ -42,6 +43,7 @@ version checking and usage data collection. This box is *also* automatically dis
 XPPython3. See :doc:`preferences`.
 
    .. image:: /images/prefs.png
+      :width: 640px
 
 * **Documentation** opens a browser to :doc:`/usage/preferences`.
 
@@ -56,6 +58,7 @@ XPPython3. See :doc:`preferences`.
 **Performance** menu item displays a list of all loaded XPPython3 plugins with some live performance statistics for each.
 
    .. image:: /images/perf.png
+      :width: 500px
              
 You can use this to see how a particular plugin is impacting your overall performance. For details, see :doc:`performance`.
 
@@ -75,7 +78,7 @@ folder.
 
 .. note:: If you have disabled version-checking under :doc:`preferences`, XPPython3 will be unable to determine
   which version is available, and will not attempt download a new version of XPPython3. You would need to
-  (at least temporarily) enable version checking.
+  (at least temporarily) enable version checking. Selecting the menu item will tell you so, with a button to open Preferences.
   
 If all else fails, you can always re-download the zip file (mentioned in the :doc:`/usage/installation_plugin` page) and replace
 your current XPPython3 folder with the contents of the zip file.
@@ -88,6 +91,9 @@ Once a new version is downloaded and verified, you'll need to *restart* X-Plane 
 Refreshes python sample plugins by downloading the latest set from github and
 putting them in the ``PythonPlugins/samples`` subdirectory. Moving a sample plugin from there up into
 the ``PythonPlugins`` will enable it to be loaded by X-Plane. See :doc:`/development/samples`.
+
+.. note:: Files of the same name in ``PythonPlugins/samples`` are replaced: if you've changed a sample, keep your
+  copy somewhere else.
   
 **Pip Package Installer**
 -------------------------
@@ -111,7 +117,7 @@ With XPPython3 v4.4, I'll attempt to also install:
 + Pillow (PIL)
 + freetype
   
-PIP is further described in :doc:`pip`.
+The same window lists the packages you have, and can upgrade or remove them. PIP is further described in :doc:`pip`.
 
 **Reload Scripts**
 ------------------

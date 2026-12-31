@@ -50,9 +50,9 @@ Your first plugin!
 Now, while X-Plane continues to run, navigate to the Plugins menu, and select XPPython3->Performance. Here
 you'll see (at least) three python plugins running::
 
-  PythonPlugins.PI_HelloWorld
-  XPPython3.I_PI_FirstTime
-  XPPython3.I_PI_Updater
+  PI_HelloWorld
+  I_PI_Devel
+  I_PI_Updater
 
 That's it. Your plugin is running. Exit X-Plane and take a look at ``<XP>/XPPython3Log.txt``, located
 in the same folder as ``Log.txt``. It will have lines like::

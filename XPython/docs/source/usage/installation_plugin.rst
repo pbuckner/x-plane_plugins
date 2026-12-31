@@ -83,7 +83,7 @@ Three steps:
   On installation success, we'll popup a window *after you've loaded an aircraft*:
 
   .. image:: /images/python_samples_popup.png
-     :width: 300px
+     :width: 500px
 
   If you merely load the main X-Plane menu (Resume Last Flight, New Flight, Load Saved Flight...), the
   installer hasn't had a chance to execute: load an aircraft, *any aircraft,* to complete installation.

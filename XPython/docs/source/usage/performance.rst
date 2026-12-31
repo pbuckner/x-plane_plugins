@@ -6,7 +6,15 @@ performance for all of XPPython3 plugin itself (sum of the plugins plus overhead
 The columns show time spent (in microseconds μ) *per frame*, divided into categories:
 
   .. image:: /images/perf.png
+     :width: 500px
              
+The bar under each plugin shows its share of XPPython3's time, in the colors of the column headings.
+
+The graph shows the total time per frame over the last 2400 frames, newest at the right, with its highest and average values.
+There is a tick every five seconds: use it to spot a plugin which is slow only now and then.
+
+Plugins are listed by the name of their module, with XPPython3's own (``I_PI_*``) last.
+
 You can compare these values with those provided by X-Plane's built-in Plugin Admin Performance tab:
 
   .. image:: /images/lr_performance.png
@@ -19,11 +27,12 @@ we've been able to determine *which* python plugin is using the most time.
    done within the ``I_PI_Updater`` plugin, which is why it's consuming 146 μsec per frame in the above example:
    if you're not displaying the
    performance window, the flight loop is canceled, and there is no impact on performance.
+   (Drawing the window itself is counted under *Drawing Misc*.)
 
 The *Drawing Misc* column also closely matches the "Drawing Misc" line in the performance tab. This
 covers work done within drawing callback, usually associated with windows you've created.
 
-*Custom Widgets* reflect time spent working with custom widgets. Usually the largest amount of time
+*XPWidgets* reflect time spent working with custom widgets. Usually the largest amount of time
 is spent drawing custom widgets, so if none are displayed, this number will be very small. This figure
 *does not* include time drawing non-custom widgets. I don't have access to that time. X-Plane's "Drawing Window" value
 appears to include all widget work, including drawing non-custom widgets (which we don't include).
@@ -39,6 +48,7 @@ At the bottom of the popup is the current sim frame rate, expressed in microseco
 Also displayed is the approximate impact of XPPython on the frame rate. As in the above
 example, we know XPPython3 is spending 367 μsec during each flight loop. Because the current sim time is able
 to execute a frame in 19370 μsec, if we were to remove python, we'd expect the sim frame to be about .98 FPS faster.
+*Cost* shows this for each of the three columns, in their colors, and their sum.
 
 (Note that doesn't mean python "costs" 0.98 FPS in every scenario -- if you were flying in NYC with heavy weather, X-Plane may be
 running 20 FPS, or one frame per 50000 μsec: XPPython flight loop would still only take 367 μsec (because it's

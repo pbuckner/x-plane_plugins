@@ -281,5 +281,49 @@ class TestScrolling(Base):
         self.assertFalse(st["hbar"])                               # scrolling off: no scrollbars at all
 
 
+class TestBackgroundAlpha(Base):
+    """Host.setBackgroundAlpha(): the full-window ImGui window's background, before draw() is called."""
+
+    def background(self, binding, alpha):
+        """(alpha of the first vertex, vertices) of a frame: the background is drawn first, if at all."""
+        mod = BINDINGS[binding]
+        seen = {}
+
+        def draw():
+            dl = mod.get_window_draw_list()
+            if binding == "bundle":
+                seen["n"] = dl.vtx_buffer.size()
+                seen["a"] = (dl.vtx_buffer[0].col >> 24) if seen["n"] else None
+            else:
+                seen["n"] = seen["a"] = None               # (pyimgui does not expose it)
+        host = TestHost(draw, binding)
+        host.setBackgroundAlpha(alpha)
+        self.assertEqual(host.getBackgroundAlpha(), alpha)
+        for _ in range(2):
+            host.drawFrame()
+        self.assertFalse(host.stop, XP.logs[-1:])
+        host.deleteHost()
+        return seen
+
+    def test_alpha(self):
+        default = self.background("bundle", None)
+        self.assertEqual(self.background("bundle", 1.0)["a"], 255)
+        self.assertEqual(self.background("bundle", 0.5)["a"], 128)
+        self.assertLess(self.background("bundle", 0.0)["n"], default["n"], "no background at all")
+
+    def test_pyimgui_accepts_it(self):
+        if "pyimgui" in BINDINGS:
+            for alpha in (None, 0.0, 0.5):
+                self.background("pyimgui", alpha)
+
+    def test_bad_values(self):
+        host = TestHost(lambda: None, "bundle")
+        for bad in (-0.1, 1.5, float("nan")):
+            with self.assertRaises(ValueError):
+                host.setBackgroundAlpha(bad)
+        self.assertIsNone(host.getBackgroundAlpha())
+        host.deleteHost()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

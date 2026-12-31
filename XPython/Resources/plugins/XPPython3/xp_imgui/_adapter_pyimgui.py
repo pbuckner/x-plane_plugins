@@ -10,14 +10,14 @@
 #   create_context() / set_current_context(ctx) / destroy_context(ctx)
 #   get_io() / setup_style() / configure_io(io)
 #   set_display(io, width, height)
-#   begin_frame(width, height, scrolling) / end_frame() -> draw_data
+#   begin_frame(width, height, scrolling, bgAlpha) / end_frame() -> draw_data
 #   handle_key(io, inKey, inFlags, inVirtualKey)
 #   release_all_keys(io)
 #   set_mouse_pos(io, x, y) / set_mouse_button(io, down) / add_wheel(io, axis, clicks)
 #   invalidate_mouse(io) / set_draw_cursor(io, on)
 #   make_renderer(host, contentType)
 
-from typing import Any
+from typing import Any, Optional
 import traceback
 
 import imgui
@@ -107,10 +107,13 @@ class PyImguiAdapter:
         io.display_size = width, height
         io.display_fb_scale = 1.0, 1.0
 
-    def begin_frame(self, width: float, height: float, scrolling: bool = True) -> None:
+    def begin_frame(self, width: float, height: float, scrolling: bool = True,
+                    bgAlpha: Optional[float] = None) -> None:
         imgui.new_frame()
         imgui.set_next_window_position(0.0, 0.0, imgui.ALWAYS)
         imgui.set_next_window_size(width, height, imgui.ALWAYS)
+        if bgAlpha is not None:
+            imgui.set_next_window_bg_alpha(bgAlpha)
         # As FlyWithLua's windows: a horizontal scrollbar when content is wider than the
         # window, and with scrolling off no scrollbars and no wheel scrolling at all.
         flags = (imgui.WINDOW_NO_TITLE_BAR | imgui.WINDOW_NO_RESIZE | imgui.WINDOW_NO_COLLAPSE

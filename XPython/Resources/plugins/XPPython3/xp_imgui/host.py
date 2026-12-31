@@ -123,6 +123,7 @@ class ImguiHost:
         self.stop = False
         self.useCursors = True       # see setCursorHandling()
         self.scrollingAllowed = True   # see setScrolling()
+        self.backgroundAlpha: Optional[float] = None   # see setBackgroundAlpha()
         self.contentScale = (1.0, 1.0) # see Window.setContentScale(): the renderers scale ImGui's output by it
         self.theme: Optional[Any] = None   # see setTheme(); set below, once the binding is known
         self.drawAfter = drawAfter     # see setDrawAfter()
@@ -280,7 +281,7 @@ class ImguiHost:
 
             if self.theme is not None:     # a shared theme (themes.SharedTheme): before begin, so the
                 self.theme.follow()        # window background is already in the new colors
-            adapter.begin_frame(width, height, self.scrollingAllowed)
+            adapter.begin_frame(width, height, self.scrollingAllowed, self.backgroundAlpha)
             global _drawingHost
             outer, _drawingHost = _drawingHost, self     # (a window may draw from inside another's callback)
             try:
@@ -418,6 +419,21 @@ class ImguiHost:
 
     def getScrolling(self: Self) -> bool:
         return self.scrollingAllowed
+
+    def setBackgroundAlpha(self: Self, alpha: Optional[float]) -> None:
+        """Opacity of the window's ImGui background: 0.0 (none is drawn) to 1.0 (opaque), or None (the
+        default) for the theme's own. What draw() draws with OpenGL or panel graphics is behind ImGui, so
+        with 0.0 it shows, under the widgets, popups and tooltips; drawAfter() draws over them instead.
+        Only the window's background: the widgets, child windows, popups and window border keep their colors.
+        Applies from the next frame, whatever the theme."""
+        if alpha is not None:
+            alpha = float(alpha)
+            if not 0.0 <= alpha <= 1.0:
+                raise ValueError(f"background alpha must be 0.0 to 1.0, or None, not {alpha}")
+        self.backgroundAlpha = alpha
+
+    def getBackgroundAlpha(self: Self) -> Optional[float]:
+        return self.backgroundAlpha
 
     def setDrawAfter(self: Self, fn: Optional[Callable]) -> None:
         """drawAfter(windowID, refCon) to call after ImGui draws each frame, or None. See __init__."""

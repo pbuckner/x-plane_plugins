@@ -244,10 +244,13 @@ class BundleAdapter:
         io.display_size = self.imgui.ImVec2(width, height)
         io.display_framebuffer_scale = self.imgui.ImVec2(1.0, 1.0)
 
-    def begin_frame(self, width: float, height: float, scrolling: bool = True) -> None:
+    def begin_frame(self, width: float, height: float, scrolling: bool = True,
+                    bgAlpha: Optional[float] = None) -> None:
         self.imgui.new_frame()
         self.imgui.set_next_window_pos(self.imgui.ImVec2(0.0, 0.0), self.imgui.Cond_.always)
         self.imgui.set_next_window_size(self.imgui.ImVec2(width, height), self.imgui.Cond_.always)
+        if bgAlpha is not None:
+            self.imgui.set_next_window_bg_alpha(bgAlpha)
         F = self.imgui.WindowFlags_
         # As FlyWithLua's windows: a horizontal scrollbar when content is wider than the
         # window, and with scrolling off no scrollbars and no wheel scrolling at all.

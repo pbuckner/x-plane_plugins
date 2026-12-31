@@ -72,7 +72,11 @@ Class
            because the imgui.drawList is drawn last, anything you draw using OpenGL or Panel Graphics
            *within draw()* will be drawn behind ImGui.
 
-           Instead, draw it in the ``drawAfter()`` callback: same signature, it just draws
+           To see it there, make the ImGui window's background transparent with
+           :meth:`Window.setBackgroundAlpha`. Widgets, popups and tooltips are then drawn on top of
+           your drawing: use this for a gauge, map or image with ImGui controls over it.
+
+           To draw *over* ImGui, draw it in the ``drawAfter()`` callback: same signature, it just draws
            OpenGL or Panel Graphics *after* the ImGui stuff. (See :func:`myDrawAfterCallback`)
 
            Set contentType to :data:`xp.WindowContentTypePanelGraphics` for greater performance
@@ -180,6 +184,25 @@ Convenience methods. You can use these, or their equivalent X-Plane SDK alternat
 
      Set and retrieve scrolling status. Allowed by default, this controls the scrolling
      of the window as a whole. If not allowed, content taller than the window size is clipped.
+
+  .. py:method:: Window.setBackgroundAlpha(alpha: Optional[float]) -> None
+  .. py:method:: Window.getBackgroundAlpha() -> Optional[float]
+
+     Set and retrieve the opacity of the window's ImGui background, from 0.0 (not drawn) to
+     1.0 (opaque). None, the default, uses the theme's own. Any other value raises ``ValueError``.
+
+     With 0.0, OpenGL or Panel Graphics drawn in ``draw()`` is visible behind the widgets::
+
+       win.setBackgroundAlpha(0.0)
+
+       def draw(windowID, refCon):
+           left, top, right, bottom = xp.getWindowGeometry(windowID)
+           xp.polygon(xp.makeColor(0, 0, 0.3, 1),        # Panel Graphics, behind
+                      [(left, bottom), (left, top), (right, top), (right, bottom)])
+           imgui.button("Click me")                      # ImGui, on top
+
+     Only the window's background changes: widgets, child windows, popups and the window's border
+     keep their own colors. Your drawing uses X-Plane's coordinates, as in ``drawAfter()``.
 
   .. py:method:: Window.setVisible(visible: bool = True) -> None
   .. py:method:: Window.isVisible() -> bool
@@ -364,6 +387,13 @@ interface. ``imgui_context`` and ``io`` are as described for :py:class:`Window`.
 
      Set and retrieve scrolling status. Allowed by default, this controls the scrolling
      of the window as a whole. If not allowed, content taller than the window size is clipped.
+
+  .. py:method:: AvionicsDevice.setBackgroundAlpha(alpha: Optional[float]) -> None
+  .. py:method:: AvionicsDevice.getBackgroundAlpha() -> Optional[float]
+
+     Set and retrieve the opacity of the screen's ImGui background, from 0.0 (not drawn) to
+     1.0 (opaque). None, the default, uses the theme's own. With 0.0, Panel Graphics drawn in
+     ``screenDraw()`` is visible behind the widgets. See :meth:`Window.setBackgroundAlpha`.
 
 See :doc:`/development/imgui_avionics` for examples and details.
 

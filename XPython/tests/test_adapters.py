@@ -8,6 +8,7 @@ import os
 import sys
 import types
 import unittest
+from unittest import mock
 
 # X-Plane's folder: these tests run on the XPPython3, imgee and plugins installed there ($XPLANE overrides it).
 XPLANE = os.path.expanduser(os.environ.get("XPLANE", "~/xp12"))
@@ -279,6 +280,55 @@ class TestScrolling(Base):
         self.assertTrue(st["hbar"])
         st = self.frame_state("bundle", False, content=(900, 50))
         self.assertFalse(st["hbar"])                               # scrolling off: no scrollbars at all
+
+
+class TestPyimguiInput(Base):
+    """pyimgui windows: Return (not only the keypad's Enter) ends a text field, and the clipboard is the system's."""
+
+    def test_return_and_enter(self):
+        mod = BINDINGS["pyimgui"]
+        for name in ("VK_RETURN", "VK_ENTER"):
+            with self.subTest(key=name):
+                seen = {"n": 0, "entered": 0, "text": ""}
+
+                def draw():
+                    seen["n"] += 1
+                    if seen["n"] == 1:
+                        mod.set_keyboard_focus_here()
+                    entered, seen["text"] = mod.input_text("##t", seen["text"], 64,
+                                                           mod.INPUT_TEXT_ENTER_RETURNS_TRUE)
+                    seen["entered"] += entered
+                host = TestHost(draw, "pyimgui")
+                for _ in range(3):
+                    host.drawFrame()
+                host.handleKey(ord("x"), XP.DownFlag, 88, 0)
+                host.drawFrame()
+                self.assertEqual((seen["text"], seen["entered"]), ("x", 0))
+                host.handleKey(13, XP.DownFlag, getattr(XP, name), 0)
+                host.drawFrame()
+                host.handleKey(13, XP.UpFlag, getattr(XP, name), 0)
+                host.drawFrame()
+                self.assertFalse(host.stop, XP.logs[-1:])
+                self.assertEqual((seen["text"], seen["entered"]), ("x", 1))
+                host.deleteHost()
+
+    @unittest.skipIf(sys.platform == "win32", "ImGui's own clipboard")
+    def test_clipboard(self):
+        from XPPython3.utils import paste
+        clip = ["from outside"]
+        with mock.patch.object(paste, "getClipboard", lambda: clip), \
+                mock.patch.object(paste, "putClipboard", lambda text: clip.__setitem__(0, text)):
+            seen = []
+            mod = BINDINGS["pyimgui"]
+
+            def draw():
+                seen.append(mod.get_clipboard_text())
+                mod.set_clipboard_text("from ImGui")
+            host = TestHost(draw, "pyimgui")
+            host.drawFrame()
+            self.assertFalse(host.stop, XP.logs[-1:])
+            host.deleteHost()
+        self.assertEqual((seen, clip), (["from outside"], ["from ImGui"]))
 
 
 class TestBackgroundAlpha(Base):

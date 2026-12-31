@@ -17,6 +17,7 @@
 #   invalidate_mouse(io) / set_draw_cursor(io, on)
 #   make_renderer(host, contentType)
 
+import sys
 from typing import Any, Optional
 import traceback
 
@@ -28,6 +29,24 @@ from ._binding import FLT_MAX, PYIMGUI
 
 def _loge(s: str) -> None:
     xp.log(f'{s}\n{traceback.format_exc()}')
+
+
+# The system clipboard, as in _adapter_bundle.py: on macOS and Linux Dear ImGui only has a private one per window.
+def _clipboard_get() -> str:
+    try:
+        from XPPython3.utils import paste
+        return '\n'.join(paste.getClipboard())
+    except Exception:  # pylint: disable=broad-except   (never raise into ImGui)
+        _loge('[xp_imgui] reading the clipboard failed')
+        return ''
+
+
+def _clipboard_set(text: str) -> None:
+    try:
+        from XPPython3.utils import paste
+        paste.putClipboard(text)
+    except Exception:  # pylint: disable=broad-except
+        _loge('[xp_imgui] writing the clipboard failed')
 
 
 class PyImguiAdapter:
@@ -67,6 +86,10 @@ class PyImguiAdapter:
             io.config_windows_resize_from_edges = False
         io.config_flags = imgui.CONFIG_NAV_NO_CAPTURE_KEYBOARD
 
+        if sys.platform != 'win32':                # (Windows: Dear ImGui's own Win32 clipboard)
+            io.get_clipboard_text_fn = _clipboard_get
+            io.set_clipboard_text_fn = _clipboard_set
+
         km = io.key_map
         km[imgui.KEY_TAB] = xp.VK_TAB
         km[imgui.KEY_LEFT_ARROW] = xp.VK_LEFT
@@ -81,7 +104,8 @@ class PyImguiAdapter:
         km[imgui.KEY_DELETE] = xp.VK_DELETE
         km[imgui.KEY_BACKSPACE] = xp.VK_BACK
         km[imgui.KEY_SPACE] = xp.VK_SPACE
-        km[imgui.KEY_ENTER] = xp.VK_ENTER
+        km[imgui.KEY_ENTER] = xp.VK_RETURN         # the main key; VK_ENTER is the keypad's
+        km[imgui.KEY_PAD_ENTER] = xp.VK_ENTER
         km[imgui.KEY_ESCAPE] = xp.VK_ESCAPE
         km[imgui.KEY_A] = xp.VK_A
         km[imgui.KEY_C] = xp.VK_C

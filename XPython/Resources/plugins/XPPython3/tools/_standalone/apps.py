@@ -33,11 +33,13 @@ def load_plugin_module(path: str) -> types.ModuleType:
     path = os.path.abspath(find_plugin(path))
     # In a plugin folder (PythonPlugins/PI_Foo/..., or an internal one, XPPython3/I_PI_Foo/...): import it as a
     # package module, as XPPython3 does (there, as PythonPlugins.PI_Foo... / XPPython3.I_PI_Foo...; here
-    # PythonPlugins is on sys.path, and XPPython3 importable), so relative imports work.
+    # PythonPlugins is on sys.path, and XPPython3 importable), so relative imports work. XPPython3's own packages
+    # too (updater/pip.py is XPPython3.updater.pip: as `pip`, it would hide the real one).
     for root, prefix, package in ((PYTHON_PLUGINS, "PI_", []), (XPPYTHON3, "I_PI_", ["XPPython3"])):
         rel = os.path.relpath(path, root)
         parts = rel.split(os.sep)
-        if len(parts) > 1 and parts[0].startswith(prefix) and not rel.startswith(".."):
+        own = root == XPPYTHON3 and os.path.exists(os.path.join(root, parts[0], "__init__.py"))
+        if len(parts) > 1 and (parts[0].startswith(prefix) or own) and not rel.startswith(".."):
             return importlib.import_module(".".join(package + parts[:-1] + [os.path.splitext(parts[-1])[0]]))
     name = os.path.splitext(os.path.basename(path))[0]
     spec = importlib.util.spec_from_file_location(name, path)

@@ -172,6 +172,14 @@ def list_packages() -> list[tuple[str, str]]:
         return []
 
 
+_running: list[Any] = []                                 # the pip calls under way (their threads)
+
+
+def isRunning() -> bool:
+    """Whether pip is installing or removing packages now: one being installed should not be imported yet."""
+    return any(thread.is_alive() for thread in _running)
+
+
 DONE = '[DONE]'                                          # pip()'s last item in the queue: (DONE, pip's exit status)
 
 
@@ -243,6 +251,7 @@ def startPipCall(cmd: Optional[list] = None, msgs: Optional[dict] = None, temp_f
             q.put(msg_line)
 
     t = threading.Thread(name="pip", target=pip, args=[cmd, q])
+    _running[:] = [thread for thread in _running if thread.is_alive()] + [t]
     t.start()
     pipWindowLoopID = xp.createFlightLoop(pipWindowLoop,
                                           refCon={'q': q,

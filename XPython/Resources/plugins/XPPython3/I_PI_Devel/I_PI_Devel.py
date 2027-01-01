@@ -35,8 +35,9 @@ contents (Console, the canvases) also run without X-Plane:
     XPPython3/tools/standalone.py panel-canvas
     XPPython3/tools/standalone.py opengl-canvas
 """
-from __future__ import annotations    # (annotations name things that are missing without imgui: see MISSING)
+from __future__ import annotations    # (annotations name things that are missing without imgui: see load())
 
+import importlib
 import json
 import os
 import sys
@@ -44,22 +45,9 @@ import traceback
 from typing import Any, Callable, List, Optional, Union
 
 from XPPython3 import xp, xp_imgui
-from XPPython3.ui.popups import Popup
+from XPPython3.updater.message import MessageWindow
+from XPPython3.utils import xp_pip
 from XPPython3.xp_typing import XPLMCommandRef, XPLMFlightLoopID, XPLMMenuID, XPLMWindowID
-
-MISSING: Optional[str] = None         # why imgui / imgee cannot be imported: then only a message is shown
-try:
-    import imgee
-    from imgee.themes import SharedTheme
-except ImportError as _e:
-    MISSING = str(_e)
-else:
-    from .devel import canvas, console
-    from .devel.canvas import Canvas
-    from .devel.console import Console
-    from .devel.imgui_canvas import ImguiCanvas
-    from .devel.opengl_canvas import OpenGLCanvas
-    from .devel.panel_canvas import PanelCanvas
 
 TAG = '[Devel]'
 Prefs_Filename = 'xppython3_devel.json'   # which windows were open when the plugin last stopped
@@ -79,6 +67,36 @@ CONTENT_TYPE = xp.WindowContentTypePanelGraphics
 # right of the editor's (both kept on the screen).
 EDITOR_TOP_GAP = 150
 DISPLAY_OFFSET = 80
+
+
+def load() -> bool:
+    """Import imgui, imgee and, with them, the Console and the canvases: False if they are not installed (yet). They
+    are not the first time X-Plane runs with a new XPPython3, when I_PI_FirstTime is still installing them, so this
+    is called at the start and, if need be, again each time one of the windows is asked for."""
+    global imgee, SharedTheme, canvas, console, Canvas, Console, ImguiCanvas, OpenGLCanvas, PanelCanvas, MISSING
+    if MISSING is None:
+        return True
+    if xp_pip.isRunning():
+        MISSING = 'packages are being installed'      # (perhaps half of them: do not import any now)
+        return False
+    importlib.invalidate_caches()                     # (they may have been installed since X-Plane started)
+    try:
+        import imgee
+        from imgee.themes import SharedTheme
+        from .devel import canvas, console
+        from .devel.canvas import Canvas
+        from .devel.console import Console
+        from .devel.imgui_canvas import ImguiCanvas
+        from .devel.opengl_canvas import OpenGLCanvas
+        from .devel.panel_canvas import PanelCanvas
+    except ImportError as e:
+        MISSING = str(e)
+        return False
+    MISSING = None
+    return True
+
+
+MISSING: Optional[str] = 'not loaded yet'             # why load() is False
 
 # Window size limits (boxels): no real maximum, so a window -- popped out especially -- can be as large as any
 # monitor. (X-Plane's screen bounds are only its main window's; nor does the SDK say what a window's default
@@ -166,12 +184,15 @@ class CanvasManager:
     """One canvas (ImguiCanvas, PanelCanvas or OpenGLCanvas): its toggle command, its editor window (an xp_imgui
     window) and its display window: an xp_imgui window (displayType None), or a DrawWindow of that content type."""
 
-    def __init__(self, name: str, cls: type, offset: int, displayType: Optional[int]) -> None:
+    def __init__(self, name: str, clsName: str, offset: int, displayType: Optional[int],
+                 ready: Callable[[], bool]) -> None:
+        """clsName: in this module, once load() is True. ready(): that, telling the user if it is not."""
         self.name = name                     # in the remembered window list: name (editor), name + '_display'
-        self.cls = cls
+        self.clsName = clsName
+        self.ready = ready
         self.offset = offset                 # (the canvases' windows open a little apart)
         self.displayType = displayType
-        self.theme = SharedTheme()           # (each canvas has its own theme: it remembers it)
+        self.theme: Optional[SharedTheme] = None   # (each canvas has its own theme: it remembers it)
         self.canvas: Optional[Canvas] = None
         self.editorWin: Optional[xp_imgui.Window] = None
         self.displayWin: Any = None
@@ -181,9 +202,13 @@ class CanvasManager:
         if phase == xp.CommandBegin:
             if self.editorWin is not None:
                 self.close()
-            else:
+            elif self.ready():
                 self.open()
         return 1
+
+    @property
+    def cls(self) -> type:
+        return globals()[self.clsName]
 
     def imguiWindow(self, draw: Callable, title: str, left: int, top: int, w: int, h: int,
                     onClose: Callable[[], None]) -> xp_imgui.Window:
@@ -203,6 +228,7 @@ class CanvasManager:
         """The editor and (display) the display window."""
         tag = self.cls.TAG
         try:
+            self.theme = self.theme or SharedTheme()
             self.canvas = self.cls(self.openDisplay, self.theme)
             _sw, sh = xp.getScreenSize()
             left, top = 60 + self.offset, sh - EDITOR_TOP_GAP - self.offset
@@ -304,9 +330,11 @@ class PythonInterface:
         self.pending: List[Union[str, Callable[[], None]]] = []
 
         # the canvases
-        self.imguiCanvas = CanvasManager('imgui_canvas', ImguiCanvas, 0, displayType=None)
-        self.panelCanvas = CanvasManager('panel_canvas', PanelCanvas, 40, displayType=xp.WindowContentTypePanelGraphics)
-        self.openglCanvas = CanvasManager('opengl_canvas', OpenGLCanvas, 80, displayType=xp.WindowContentTypeOpenGL)
+        self.imguiCanvas = CanvasManager('imgui_canvas', 'ImguiCanvas', 0, None, self.ready)
+        self.panelCanvas = CanvasManager('panel_canvas', 'PanelCanvas', 40, xp.WindowContentTypePanelGraphics,
+                                         self.ready)
+        self.openglCanvas = CanvasManager('opengl_canvas', 'OpenGLCanvas', 80, xp.WindowContentTypeOpenGL, self.ready)
+        self.message: Optional[MessageWindow] = None      # see ready()
 
     # ---- plugin ---------------------------------------------------------------------
 
@@ -330,10 +358,53 @@ class PythonInterface:
     def XPluginEnable(self) -> int:
         self.addMenu()
         self.deferLoop = xp.createFlightLoop(self.deferredCallback)
-        self.console = Console(self.requestConsole)
-        self.console.start()
-        self.openWindows(self.loadOpenWindows())   # the windows open when the plugin last stopped
+        if load():
+            self.startConsole()
+            self.openWindows(self.loadOpenWindows())   # the windows open when the plugin last stopped
+        else:
+            # Most likely they are being installed: the user is told if they ask for a window before then
+            xp.log(f"{TAG} Console and Canvas are not available yet, imgui / imgee cannot be imported: {MISSING}")
         return 1
+
+    def startConsole(self) -> None:
+        if self.console is None:
+            self.console = Console(self.requestConsole)
+            self.console.start()
+
+    def ready(self) -> bool:
+        """Whether the windows can be opened -- imgui and imgee may have been installed since X-Plane started --,
+        and if not, a message."""
+        if self.deferLoop is None:                # (disabled)
+            return False
+        if load():
+            if self.message is not None and self.message.isOpen():
+                self.message.dismiss()
+            self.startConsole()
+            return True
+        xp.log(f"{TAG} Console and Canvas are not available, imgui / imgee cannot be imported: {MISSING}")
+        firstTime = sys.modules.get('XPPython3.I_PI_FirstTime')
+        heading = 'Not Available'
+        if xp_pip.isRunning():
+            heading = 'Not Available Yet'
+            text = ("They need Python packages which are being installed now.\n\n"
+                    "Let the \"PIP Output\" window complete, then try again.")
+        elif firstTime is not None and not firstTime.has_imgee_wheel():
+            text = ("They need the Python package imgee, which is not available for this computer:\n"
+                    "see XPPython3Log.txt.")
+        else:
+            text = ("They need the Python packages imgui-bundle and imgee, which are not installed.\n\n"
+                    "XPPython3 installs them when X-Plane starts: check your Internet connection, and restart "
+                    "X-Plane.\nIf this message returns after that, see XPPython3Log.txt.")
+        try:
+            if self.message is not None and self.message.isOpen():
+                self.message.HEADING, self.message.text = heading, text
+                xp.bringWindowToFront(self.message.win.windowID)
+            else:
+                self.message = MessageWindow('XPPython3 Devel', heading, 'Console and Canvas', text, lines=5)
+                self.message.open()
+        except Exception:  # pylint: disable=broad-except
+            xp.log(f"{TAG} could not show the message\n{traceback.format_exc()}")
+        return False
 
     def canvases(self) -> List[CanvasManager]:
         return [self.imguiCanvas, self.panelCanvas, self.openglCanvas]
@@ -371,11 +442,15 @@ class PythonInterface:
 
     def XPluginDisable(self) -> None:
         self.removeMenu()
-        self.saveOpenWindows()                # (before they close: which were open at the end)
+        if MISSING is None:                   # (else none could be open: keep what was remembered)
+            self.saveOpenWindows()            # (before they close: which were open at the end)
         self.imguiCanvas.close()
         self.panelCanvas.close()
         self.openglCanvas.close()
         self.closeConsole()
+        if self.message is not None:
+            self.message.close()
+            self.message = None
         if self.deferLoop is not None:
             if self.inDeferLoop:
                 # e.g., ^R: reload was started from our own flight loop, which can't destroy itself.
@@ -457,12 +532,10 @@ class PythonInterface:
     def consoleCommand(self, _commandRef: XPLMCommandRef, phase: int, _refCon: Any) -> int:
         if phase != xp.CommandEnd:
             return 0
-        if self.console is None:
-            return 1
-        if self.consoleWin is None:
-            self.openConsole()
-        else:
+        if self.consoleWin is not None:
             self.closeConsoleWindow()
+        elif self.ready():
+            self.openConsole()
         return 1
 
     def openConsole(self) -> None:
@@ -547,40 +620,11 @@ class PythonInterface:
         False if Canvas is not available. For another plugin:
 
             xp.getPluginInstance('xppython3.devel').openInImguiCanvas(code, 'My example')"""
-        if self.deferLoop is None:
+        if self.deferLoop is None or not load():
             return False
         self.pending.append(lambda: self.imguiCanvas.openWith(code, name))
         xp.scheduleFlightLoop(self.deferLoop, -1)
         return True
 
 
-class MissingPackages:
-    """In PythonInterface's place when imgui / imgee cannot be imported -- typically the first time X-Plane runs
-    with a new XPPython3, while I_PI_FirstTime is still installing them: says so, in a window without ImGui."""
-
-    def __init__(self) -> None:
-        self.popup: Optional[Popup] = None
-
-    def XPluginStart(self) -> tuple[str, str, str]:
-        return ('XPPython3 Devel', 'xppython3.devel', 'Development tools: not available (imgui / imgee are missing)')
-
-    def XPluginEnable(self) -> int:
-        xp.log(f"{TAG} Console and Canvas are not available, imgui / imgee cannot be imported: {MISSING}")
-        self.popup = Popup('XPPython3: Console and Canvas are not available', [
-            'They need the Python packages imgui-bundle and imgee, which are not installed (yet).',
-            'If the "PIP Output" window shows packages being installed, let it complete, then restart X-Plane.',
-            'If this message returns after that, see XPPython3Log.txt.'])
-        return 1
-
-    def XPluginDisable(self) -> None:
-        self.popup = None                     # (deletes the window)
-
-    def XPluginStop(self) -> None:
-        pass
-
-    def XPluginReceiveMessage(self, *_args: Any) -> None:
-        pass
-
-
-if MISSING is not None:
-    PythonInterface = MissingPackages         # type: ignore[assignment, misc]
+load()                                                # (usually there: then all this is ready at once)

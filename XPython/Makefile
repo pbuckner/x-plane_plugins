@@ -184,6 +184,8 @@ Resources/plugins/xp3-darwin.zip: win/XPPython3.xpl lin/XPPython3.xpl mac/XPPyth
 	rm -fr Resources/plugins/XPPython3/win_x64
 
 	echo "XPPython3 v$(XPPYTHONVERSION) for Python 3.12" > Resources/plugins/XPPython3/version.txt
+	# the license files are the repository's: these copies are for the zip files
+	cp ../LICENSE.txt ../THIRD-PARTY-LICENSES.txt Resources/plugins/XPPython3/
 	# make staging directories
 	mkdir -p Resources/plugins/XPPython3/win_x64
 	mkdir -p Resources/plugins/XPPython3/lin_x64

@@ -2,7 +2,7 @@ XPPython3 Version 4
 ===================
 
    *XPPython3 is provided free without warranty with a permissive*
-   `MIT license <https://github.com/pbuckner/x-plane_plugins/LICENSE.txt>`_
+   `MIT license <https://github.com/pbuckner/x-plane_plugins/blob/master/LICENSE.txt>`_
    *subject to additional* :doc:`THIRD-PARTY-LICENSES`.
 
 XPPython3 [#why]_ is a plugin for Laminar Research `X-Plane <https://www.x-plane.com>`_. It supports writing

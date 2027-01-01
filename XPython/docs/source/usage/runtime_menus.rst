@@ -25,6 +25,8 @@ update your version.)
 
 * **Changelog** points to the current :doc:`/changelog`.
 
+* **Licenses** lists the software by others which XPPython3 includes or uses: :doc:`/THIRD-PARTY-LICENSES`.
+
 .. Note:: If you're adventurous you can select "Include Betas" which will cause the plugin updater to look for
      the most recent beta software. Honestly, don't do this unless you're working directly with me, as
      god-only-knows what problems you may discover: *Beta* allows me to easily distribute a release to active

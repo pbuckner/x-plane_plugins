@@ -15,6 +15,8 @@ XPython/Resources/plugins/xppython*-*.zip
 XPython/Resources/plugins/xppython*b.zip
 XPython/Resources/plugins/xp*b.zip
 XPython/Resources/plugins/XPPython3/version.txt
+XPython/Resources/plugins/XPPython3/LICENSE.txt
+XPython/Resources/plugins/XPPython3/THIRD-PARTY-LICENSES.txt
 XPython/macros.emacs
 XPython/docs/recent_annotations.py
 XPython/Resources/plugins/xp.zip
